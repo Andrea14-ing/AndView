@@ -1,0 +1,8 @@
+# build outputs
+/andview
+/build/
+/dist/
+# downloaded build tools (packaging/build-appimage.sh fetches them again)
+/packaging/cache/
+# Python bytecode from the test helpers
+__pycache__/

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/org/andview">
+    <file alias="andview.png">icons/hicolor/256x256/apps/andview.png</file>
+    <file alias="icons/16.png">icons/hicolor/16x16/apps/andview.png</file>
+    <file alias="icons/24.png">icons/hicolor/24x24/apps/andview.png</file>
+    <file alias="icons/32.png">icons/hicolor/32x32/apps/andview.png</file>
+    <file alias="icons/48.png">icons/hicolor/48x48/apps/andview.png</file>
+    <file alias="icons/64.png">icons/hicolor/64x64/apps/andview.png</file>
+    <file alias="icons/128.png">icons/hicolor/128x128/apps/andview.png</file>
+    <file alias="icons/256.png">icons/hicolor/256x256/apps/andview.png</file>
+    <file alias="icons/512.png">icons/hicolor/512x512/apps/andview.png</file>
+  </gresource>
+</gresources>

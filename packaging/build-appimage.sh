@@ -1,0 +1,109 @@
+#!/bin/sh
+# build-appimage.sh - builds dist/AndView-<version>-x86_64.AppImage, a single file that runs
+# without installing, alongside the normal program (./andview and the .deb are not touched:
+# the AppImage is compiled in its own folder).
+#
+# The desktop stack (glibc, GTK 3, GLib, cairo, pango, gdk-pixbuf, X11/Wayland, zlib, libpng)
+# comes from the system, as on every Linux desktop; the less common libraries (libexif,
+# libtiff and its codecs, libjpeg, LittleCMS for the Color Analysis board) travel inside.
+# They are found through a relative RPATH, so no LD_LIBRARY_PATH reaches the programs
+# AndView starts (video player, thumbnailer).
+#
+# Usage: packaging/build-appimage.sh   (or make appimage)
+# appimagetool is kept in packaging/cache; delete the folder to fetch it again.
+set -eu
+cd "$(dirname "$0")/.."
+ROOT=$(pwd)
+
+VERSION=$(sed -n 's/^#define APP_VERSION "\(.*\)"/\1/p' src/common.h)
+ARCH=x86_64
+CACHE=$ROOT/packaging/cache
+WORK=$ROOT/build/appimage
+APPDIR=$WORK/AndView.AppDir
+OUT=$ROOT/dist/AndView-$VERSION-$ARCH.AppImage
+TOOL_URL=https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+PKGS="gtk+-3.0 libexif libtiff-4 libpng"
+# libraries carried inside, with whatever they need that is not on the system list below
+BUNDLE="libexif.so.12 libtiff.so.6 libjpeg.so.62 liblcms2.so.2"
+SYSTEM='^(ld-linux[-a-z0-9_]*|libc|libm|libdl|libpthread|librt|libresolv|libgcc_s|libstdc\+\+|libz|libpng16)\.so'
+
+step() { printf '\n==> %s\n' "$*"; }
+
+step "appimagetool"
+mkdir -p "$CACHE"
+if [ ! -s "$CACHE/appimagetool.AppImage" ]; then
+    SIBLING=$ROOT/../YTdownlA/appimage/cache/appimagetool.AppImage   # already downloaded for YTdownlA
+    if [ -s "$SIBLING" ]; then
+        cp "$SIBLING" "$CACHE/appimagetool.AppImage"
+    else
+        curl -fSL --retry 3 -o "$CACHE/appimagetool.part" "$TOOL_URL"
+        mv "$CACHE/appimagetool.part" "$CACHE/appimagetool.AppImage"
+    fi
+fi
+chmod +x "$CACHE/appimagetool.AppImage"
+
+step "Compiling AndView $VERSION"
+rm -rf "$WORK"
+mkdir -p "$WORK/obj" "$APPDIR/usr/bin" "$APPDIR/usr/lib"
+CFLAGS="-O2 -g -D_FORTIFY_SOURCE=2 -fstack-protector-strong -std=gnu11 $(pkg-config --cflags $PKGS)"
+glib-compile-resources --sourcedir=data --generate-source --target="$WORK/obj/resources.c" data/andview.gresource.xml
+for f in src/*.c "$WORK/obj/resources.c"; do
+    gcc $CFLAGS -c "$f" -o "$WORK/obj/$(basename "$f" .c).o"
+done
+# DT_RPATH (not RUNPATH) also serves the bundled libraries' own dependencies and dlopen()
+gcc -o "$APPDIR/usr/bin/andview" "$WORK"/obj/*.o -Wl,--disable-new-dtags -Wl,-rpath,'$ORIGIN/../lib' \
+    $(pkg-config --libs $PKGS) -ljpeg -lm
+strip --strip-unneeded "$APPDIR/usr/bin/andview"
+
+step "Libraries"
+libpath() { ldconfig -p | awk -v n="$1" '$1 == n && /x86-64/ { print $NF; exit }'; }
+copy_lib() {   # copy_lib <soname>: the library and, recursively, what it needs
+    name=$1
+    echo "$name" | grep -Eq "$SYSTEM" && return 0
+    [ -e "$APPDIR/usr/lib/$name" ] && return 0
+    src=$(libpath "$name")
+    [ -n "$src" ] || { echo "missing on this system: $name"; exit 1; }
+    cp -L "$src" "$APPDIR/usr/lib/$name"
+    chmod 644 "$APPDIR/usr/lib/$name"
+    strip --strip-unneeded "$APPDIR/usr/lib/$name"
+    echo "  $name"
+    for dep in $(objdump -p "$src" | awk '$1 == "NEEDED" { print $2 }'); do
+        copy_lib "$dep"
+    done
+}
+for l in $BUNDLE; do copy_lib "$l"; done
+
+step "AppDir"
+cat > "$APPDIR/AppRun" <<'EOF'
+#!/bin/sh
+# AndView from the AppImage: the program finds its libraries in usr/lib by itself
+HERE=$(dirname "$(readlink -f "$0")")
+exec "$HERE/usr/bin/andview" "$@"
+EOF
+chmod 755 "$APPDIR/AppRun"
+sed -e 's|^Exec=.*|Exec=andview %f|' -e 's|^Name=.*|Name=AndView (AppImage)|' \
+    -e '/^#!/d' andview.desktop > "$APPDIR/andview.desktop"
+printf 'X-AppImage-Version=%s\n' "$VERSION" >> "$APPDIR/andview.desktop"
+cp data/icons/hicolor/256x256/apps/andview.png "$APPDIR/andview.png"
+ln -s andview.png "$APPDIR/.DirIcon"
+for d in data/icons/hicolor/*/; do
+    s=$(basename "$d")
+    install -Dm644 "$d/apps/andview.png" "$APPDIR/usr/share/icons/hicolor/$s/apps/andview.png"
+done
+install -Dm644 README.md "$APPDIR/usr/share/doc/andview/README.md"
+install -Dm644 docs/MANUAL.md "$APPDIR/usr/share/doc/andview/docs/MANUAL.md"
+install -Dm644 LICENSE "$APPDIR/usr/share/doc/andview/LICENSE"
+
+# glibc decides where the AppImage can run: report the newest version the files need
+NEED=$(for f in "$APPDIR/usr/bin/andview" "$APPDIR"/usr/lib/*; do objdump -T "$f"; done |
+       grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+echo "needs $NEED or newer"
+
+step "AppImage"
+chmod -R a+rX "$APPDIR"
+mkdir -p dist
+rm -f "$OUT"
+ARCH=$ARCH APPIMAGE_EXTRACT_AND_RUN=1 "$CACHE/appimagetool.AppImage" --no-appstream "$APPDIR" "$OUT" >"$WORK/appimagetool.log" 2>&1 ||
+    { cat "$WORK/appimagetool.log"; exit 1; }
+rm -rf "$WORK"
+ls -lh "$OUT"
