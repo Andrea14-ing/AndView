@@ -10,6 +10,17 @@ respected when an image is shown and when it is saved.
 
 ![The browser: folders, thumbnails and a preview](docs/screenshots/browser.jpg)
 
+## Download
+
+Version 1.5, for 64-bit PCs (x86_64):
+
+| Package | For |
+|---|---|
+| [**Debian package (.deb)**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/andview_1.5_amd64.deb) | Debian 13 and LMDE 7: `sudo apt install ./andview_1.5_amd64.deb` |
+| [**AppImage**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-x86_64.AppImage) | Other distributions (Ubuntu and Linux Mint included) with glibc 2.38 or newer, GTK 3 and FUSE. Nothing to install: `chmod +x AndView-1.5-x86_64.AppImage`, then run it |
+
+All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/releases).
+
 ## Main functions
 
 - **Browse**: thumbnails, folder tree, preview, sorting, renaming, moving and trash. Videos are listed too, and open in the system player.
@@ -39,7 +50,7 @@ The [manual](docs/MANUAL.md) describes each function in detail.
 
 <p align="center"><img src="docs/screenshots/batch.jpg" width="60%" alt="Batch Convert window"><br><b>Batch Convert / Resize</b></p>
 
-## Build and install
+## Build from source
 
 On Debian, Ubuntu and derivatives, install the dependencies and compile:
 
