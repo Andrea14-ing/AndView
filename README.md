@@ -110,5 +110,9 @@ License, or (at your option) any later version. It is distributed in the hope th
 useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
 FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
 
+The AppImage carries other free libraries, with their licenses and the links to their source
+code in `usr/share/doc/andview/licenses` (`./AndView-1.5-x86_64.AppImage --appimage-extract`
+unpacks it).
+
 The photos in the screenshots are by other authors and have their own licenses: see the
 [credits](docs/screenshots/CREDITS.md).

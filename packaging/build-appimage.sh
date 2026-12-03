@@ -45,6 +45,7 @@ chmod +x "$CACHE/appimagetool.AppImage"
 step "Compiling AndView $VERSION"
 rm -rf "$WORK"
 mkdir -p "$WORK/obj" "$APPDIR/usr/bin" "$APPDIR/usr/lib"
+: > "$WORK/bundled"
 CFLAGS="-O2 -g -D_FORTIFY_SOURCE=2 -fstack-protector-strong -std=gnu11 $(pkg-config --cflags $PKGS)"
 glib-compile-resources --sourcedir=data --generate-source --target="$WORK/obj/resources.c" data/andview.gresource.xml
 for f in src/*.c "$WORK/obj/resources.c"; do
@@ -64,6 +65,7 @@ copy_lib() {   # copy_lib <soname>: the library and, recursively, what it needs
     src=$(libpath "$name")
     [ -n "$src" ] || { echo "missing on this system: $name"; exit 1; }
     cp -L "$src" "$APPDIR/usr/lib/$name"
+    printf '%s %s\n' "$name" "$(readlink -f "$src")" >> "$WORK/bundled"
     chmod 644 "$APPDIR/usr/lib/$name"
     strip --strip-unneeded "$APPDIR/usr/lib/$name"
     echo "  $name"
@@ -93,6 +95,48 @@ done
 install -Dm644 README.md "$APPDIR/usr/share/doc/andview/README.md"
 install -Dm644 docs/MANUAL.md "$APPDIR/usr/share/doc/andview/docs/MANUAL.md"
 install -Dm644 LICENSE "$APPDIR/usr/share/doc/andview/LICENSE"
+
+step "Licenses"
+# every bundled library travels with its license and with the address of the exact source it
+# was built from, as their licenses (GPL and LGPL above all) ask. Both come from the Debian
+# package that owns the file; the build stops if one is missing.
+LIC=$APPDIR/usr/share/doc/andview/licenses
+COMMON=/usr/share/common-licenses
+mkdir -p "$LIC"
+COMMIT=$(git rev-parse HEAD 2>/dev/null || echo main)
+[ -z "$(git status --porcelain 2>/dev/null)" ] || echo "warning: uncommitted changes, the source link will not match"
+cat > "$LIC/LIBRARIES.txt" <<EOF
+AndView $VERSION is free software under the GNU GPL, version 3 or later (see ../LICENSE).
+Source code: https://github.com/Andrea14-ing/AndView/tree/$COMMIT
+
+This AppImage also carries the libraries below, unmodified, as built by Debian. They belong to
+their authors. The license of each one is in the folder with the name of its package, the full
+text of the common licenses in common-licenses. "Source" is the exact source code it was built
+from, with Debian's patches and build scripts.
+
+EOF
+while read -r name file; do
+    pkg=$(dpkg-query -S "$file" | head -1 | sed 's/: .*//')
+    [ -n "$pkg" ] || { echo "no Debian package owns $file"; exit 1; }
+    short=${pkg%%:*}
+    [ -s "/usr/share/doc/$short/copyright" ] || { echo "no license found for $short"; exit 1; }
+    install -Dm644 "/usr/share/doc/$short/copyright" "$LIC/$short/copyright"
+    srcname=$(dpkg-query -W -f='${source:Package}' "$pkg")
+    srcver=$(dpkg-query -W -f='${source:Version}' "$pkg")
+    printf '%s\n    package: %s %s\n    source:  https://snapshot.debian.org/package/%s/%s/\n' "$name" "$short" \
+        "$(dpkg-query -W -f='${Version}' "$pkg")" "$srcname" "$(echo "$srcver" | sed 's/:/%3A/g; s/+/%2B/g; s/~/%7E/g')" \
+        >> "$LIC/LIBRARIES.txt"
+    for l in $(grep -ohE "$COMMON/[A-Za-z0-9]+(-[0-9]+(\.[0-9]+)?)?" "$LIC/$short/copyright" | sort -u); do
+        install -Dm644 "$(readlink -f "$l")" "$LIC/common-licenses/$(basename "$l")"
+    done
+done < "$WORK/bundled"
+cat >> "$LIC/LIBRARIES.txt" <<'EOF'
+
+The part that opens the AppImage is the AppImage type 2 runtime (MIT license), which contains
+musl, libfuse (LGPL), squashfuse, zstd and zlib.
+    source:  https://github.com/AppImage/type2-runtime
+EOF
+grep -c 'source:  https://snapshot' "$LIC/LIBRARIES.txt" | sed 's/$/ libraries listed/'
 
 # glibc decides where the AppImage can run: report the newest version the files need
 NEED=$(for f in "$APPDIR/usr/bin/andview" "$APPDIR"/usr/lib/*; do objdump -T "$f"; done |
