@@ -79,8 +79,6 @@ FunctionEnd
     !insertmacro ${do} "tif"
     !insertmacro ${do} "tiff"
     !insertmacro ${do} "webp"
-    !insertmacro ${do} "heic"
-    !insertmacro ${do} "heif"
     !insertmacro ${do} "avif"
     !insertmacro ${do} "ico"
     !insertmacro ${do} "svg"
@@ -95,10 +93,19 @@ FunctionEnd
     DeleteRegValue HKCU "Software\Classes\.${ext}\OpenWithProgids" "${PROGID}"
 !macroend
 
+; the first 1.5 packages also listed AndView for HEIC, which is no longer supported
+!macro DropHeic
+    !insertmacro DelType "heic"
+    !insertmacro DelType "heif"
+    DeleteRegValue HKCU "Software\AndView\Capabilities\FileAssociations" ".heic"
+    DeleteRegValue HKCU "Software\AndView\Capabilities\FileAssociations" ".heif"
+!macroend
+
 Section "AndView" SecMain
     SectionIn RO
     Call CloseFirst
     !insertmacro RemoveFiles   ; an older version: no leftovers among the new files
+    !insertmacro DropHeic
     SetOutPath "$INSTDIR"
     File /r "${STAGE}\*.*"
     WriteUninstaller "$INSTDIR\uninstall.exe"
@@ -150,6 +157,7 @@ Section "Uninstall"
     Delete "$SMPROGRAMS\AndView.lnk"
     Delete "$DESKTOP\AndView.lnk"
     !insertmacro Types DelType
+    !insertmacro DropHeic
     DeleteRegKey HKCU "Software\Classes\${PROGID}"
     DeleteRegValue HKCU "Software\RegisteredApplications" "AndView"
     DeleteRegKey HKCU "Software\AndView"

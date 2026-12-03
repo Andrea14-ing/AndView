@@ -227,7 +227,7 @@ deleting permanently.
 ## Known limits
 
 - Saving an edited JPEG recompresses it; the embedded EXIF thumbnail is dropped.
-- Camera RAW files are not supported.
+- Camera RAW files and HEIC (HEIF) photos are not supported.
 - The program uses the light or dark theme Windows has when it starts.
 - Editing and stripping metadata in place is supported for JPEG files only.
 
@@ -242,7 +242,9 @@ image algorithms.
 ## Windows packages
 
 `make dist` builds both files in `dist/`. They carry the same program with GTK 3, the image
-loaders, LittleCMS, the icons and the licenses of every library (`licenses` folder).
+loaders, LittleCMS, the icons and, in the `licenses` folder, the license of every library with the link to
+its source code. The build needs an Internet connection to check those links, and stops if a
+license or a source is missing.
 
 - **Installer**: installs in `%LOCALAPPDATA%\Programs\AndView` for the current user, without
   administrator rights. It adds AndView to the **Open with** menu of images; the desktop shortcut

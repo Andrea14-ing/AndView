@@ -78,8 +78,7 @@ int main(int argc, char **argv)
             g_clear_object(&back);
             g_free(d), g_free(t), g_free(p), g_free(n);
         }
-    for (int i = 0; i < 2; i++)
-        check(i ? "HEIF loader" : "AVIF loader", is_image_file(i ? "a.heic" : "a.avif"), NULL);
+    check("AVIF loader", is_image_file("a.avif"), NULL);
     check("SVG loader", is_image_file("a.svg"), NULL);
 
     char *jpg = g_build_filename(sub, "scatto 東京.jpg", NULL), *cut = g_build_filename(sub, "ritaglio 東京.jpg", NULL);

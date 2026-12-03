@@ -36,7 +36,7 @@ All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/
 - **Measure**: real distances on the image, from the sensor size or a known length, with CSV export.
 - **Batch**: convert, resize and rename the selected images, using the date taken if you like.
 - **Metadata**: view and edit EXIF, see GPS and XMP data, remove metadata from JPEGs without recompressing.
-- **Formats**: saves JPEG, PNG, TIFF, WebP, BMP and ICO. Opens these and GIF, SVG, AVIF, HEIF (HEIC) and more: everything needed is included.
+- **Formats**: saves JPEG, PNG, TIFF, WebP, BMP and ICO. Opens these and GIF, SVG, AVIF and more: everything needed is included. HEIC (HEIF) photos are not supported.
 
 The [manual](docs/MANUAL.md) describes each function in detail.
 
@@ -55,12 +55,14 @@ The [manual](docs/MANUAL.md) describes each function in detail.
 
 ## Build from source
 
+The Windows version is in the `windows` branch of the repository; `main` is the Linux version.
+
 Install [MSYS2](https://www.msys2.org), open its **MSYS2 UCRT64** shell, then install the
 dependencies and compile:
 
 ```bash
-pacman -S --needed git make mingw-w64-ucrt-x86_64-{gcc,pkgconf,gtk3,libexif,libtiff,libpng,libjpeg-turbo,lcms2,webp-pixbuf-loader,libheif,adwaita-icon-theme,nsis}
-git clone https://github.com/Andrea14-ing/AndView.git
+pacman -S --needed git make mingw-w64-ucrt-x86_64-{gcc,pkgconf,gtk3,libexif,libtiff,libpng,libjpeg-turbo,lcms2,webp-pixbuf-loader,libavif,adwaita-icon-theme,nsis}
+git clone -b windows https://github.com/Andrea14-ing/AndView.git
 cd AndView
 make
 ./andview.exe [folder | image]
@@ -103,6 +105,9 @@ General Public License as published by the Free Software Foundation, either vers
 License, or (at your option) any later version. It is distributed in the hope that it will be
 useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
 FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
+
+The packages carry other free libraries, with their licenses and the links to their source code
+in the `licenses` folder, next to `andview.exe`.
 
 The photos in the screenshots are by other authors and have their own licenses: see the
 [credits](docs/screenshots/CREDITS.md).
