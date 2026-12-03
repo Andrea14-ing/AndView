@@ -1,6 +1,6 @@
 #!/bin/sh
-# build-appimage.sh - builds dist/AndView-<version>-x86_64.AppImage, a single file that runs
-# without installing, alongside the normal program (./andview and the .deb are not touched:
+# build-appimage.sh - builds dist/release-<version>/AndView-<version>-x86_64.AppImage, a single
+# file that runs without installing, alongside the normal program (./andview and the .deb are not touched:
 # the AppImage is compiled in its own folder).
 #
 # The desktop stack (glibc, GTK 3, GLib, cairo, pango, gdk-pixbuf, X11/Wayland, zlib, libpng)
@@ -20,7 +20,7 @@ ARCH=x86_64
 CACHE=$ROOT/packaging/cache
 WORK=$ROOT/build/appimage
 APPDIR=$WORK/AndView.AppDir
-OUT=$ROOT/dist/AndView-$VERSION-$ARCH.AppImage
+OUT=$ROOT/dist/release-$VERSION/AndView-$VERSION-$ARCH.AppImage
 TOOL_URL=https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
 PKGS="gtk+-3.0 libexif libtiff-4 libpng"
 # libraries carried inside, with whatever they need that is not on the system list below
@@ -101,7 +101,7 @@ echo "needs $NEED or newer"
 
 step "AppImage"
 chmod -R a+rX "$APPDIR"
-mkdir -p dist
+mkdir -p "$(dirname "$OUT")"
 rm -f "$OUT"
 ARCH=$ARCH APPIMAGE_EXTRACT_AND_RUN=1 "$CACHE/appimagetool.AppImage" --no-appstream "$APPDIR" "$OUT" >"$WORK/appimagetool.log" 2>&1 ||
     { cat "$WORK/appimagetool.log"; exit 1; }

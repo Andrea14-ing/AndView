@@ -2,7 +2,7 @@
 
 # AndView
 
-A fast image browser, viewer and editor for Linux, written in C with GTK 3.
+A fast image browser, viewer and editor for Linux and Windows, written in C with GTK 3.
 
 AndView opens a folder of photos, moves through them without waiting simply by scrolling the mouse, and has the tools to
 adjust, retouch, measure and convert them in the same window. Embedded color profiles are
@@ -14,10 +14,15 @@ respected when an image is shown and when it is saved.
 
 Version 1.5, for 64-bit PCs (x86_64):
 
-| Package | For |
-|---|---|
-| [**Debian package (.deb)**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/andview_1.5_amd64.deb) | Debian 13 and LMDE 7: `sudo apt install ./andview_1.5_amd64.deb` |
-| [**AppImage**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-x86_64.AppImage) | Other distributions (Ubuntu and Linux Mint included) with glibc 2.38 or newer, GTK 3 and FUSE. Nothing to install: `chmod +x AndView-1.5-x86_64.AppImage`, then run it |
+| System | Package | For |
+|---|---|---|
+| Linux | [**Debian package (.deb)**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/andview_1.5_amd64.deb) | Debian 13 and LMDE 7: `sudo apt install ./andview_1.5_amd64.deb` |
+| Linux | [**AppImage**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-x86_64.AppImage) | Other distributions (Ubuntu and Linux Mint included) with glibc 2.38 or newer, GTK 3 and FUSE. Nothing to install: `chmod +x AndView-1.5-x86_64.AppImage`, then run it |
+| Windows | [**Installer**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-setup.exe) | Windows 10 and 11. Installs for the current user, without administrator rights |
+| Windows | [**Portable zip**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-portable.zip) | Windows 10 and 11. Nothing to install: unzip it anywhere and run `andview.exe` |
+
+The Windows files are not digitally signed, so SmartScreen may warn the first time: choose
+**More info**, then **Run anyway**.
 
 All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/releases).
 
@@ -50,7 +55,7 @@ The [manual](docs/MANUAL.md) describes each function in detail.
 
 <p align="center"><img src="docs/screenshots/batch.jpg" width="60%" alt="Batch Convert window"><br><b>Batch Convert / Resize</b></p>
 
-## Build from source
+## Build from source (Linux)
 
 On Debian, Ubuntu and derivatives, install the dependencies and compile:
 
@@ -67,8 +72,8 @@ Then choose how to install it:
 | Command | Result |
 |---|---|
 | `make install` | installs for the current user, in `~/.local` |
-| `make deb` | builds a Debian package in `dist/`, to install with `sudo apt install ./dist/andview_*_amd64.deb` |
-| `make appimage` | builds a single file in `dist/` that runs without installing (needs glibc 2.38 or newer) |
+| `make deb` | builds a Debian package in `dist/release-<version>/`, to install with `sudo apt install ./dist/release-<version>/andview_<version>_amd64.deb` |
+| `make appimage` | builds a single file in `dist/release-<version>/` that runs without installing (needs glibc 2.38 or newer) |
 
 Optional packages:
 

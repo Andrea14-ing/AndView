@@ -1,5 +1,5 @@
 #!/bin/sh
-# build-deb.sh - builds dist/andview_<version>_<arch>.deb from a clean release build
+# build-deb.sh - builds dist/release-<version>/andview_<version>_<arch>.deb from a clean release build
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -64,6 +64,7 @@ Description: fast image browser, viewer and editor
  with names built from the date the photo was taken.
 CTRL
 
-mkdir -p dist
-fakeroot dpkg-deb --build --root-owner-group -Zxz "$STAGE" "dist/$PKG.deb" >/dev/null
-echo "dist/$PKG.deb"
+OUT=dist/release-$VERSION
+mkdir -p "$OUT"
+fakeroot dpkg-deb --build --root-owner-group -Zxz "$STAGE" "$OUT/$PKG.deb" >/dev/null
+echo "$OUT/$PKG.deb"
