@@ -2,7 +2,7 @@
 
 # AndView
 
-A fast image browser, viewer and editor for Linux and Windows, written in C with GTK 3.
+A fast image browser, viewer and editor for Linux and Windows (experimental), written in C.
 
 AndView opens a folder of photos, moves through them without waiting simply by scrolling the mouse, and has the tools to
 adjust, retouch, measure and convert them in the same window. Embedded color profiles are
