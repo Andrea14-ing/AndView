@@ -19,9 +19,8 @@ Version 1.5, for 64-bit PCs (x86_64):
 | Linux | [**Debian package (.deb)**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/andview_1.5_amd64.deb) | Debian 13 and LMDE 7: `sudo apt install ./andview_1.5_amd64.deb` |
 | Linux | [**AppImage**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-x86_64.AppImage) | Other distributions (Ubuntu and Linux Mint included) with glibc 2.38 or newer, GTK 3 and FUSE. Nothing to install: `chmod +x AndView-1.5-x86_64.AppImage`, then run it |
 | Windows | [**Installer**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-setup.exe) | Windows 10 and 11. Installs for the current user, without administrator rights |
-| Windows | [**Portable zip**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-portable.zip) | Windows 10 and 11. Nothing to install: unzip it anywhere and run `andview.exe` |
 
-The Windows files are not digitally signed, so SmartScreen may warn the first time: choose
+The Windows installer is not digitally signed, so SmartScreen may warn the first time: choose
 **More info**, then **Run anyway**.
 
 The source code of the Windows version is in the
