@@ -24,6 +24,10 @@ Version 1.5, for 64-bit PCs (x86_64):
 The Windows files are not digitally signed, so SmartScreen may warn the first time: choose
 **More info**, then **Run anyway**.
 
+The source code of the Windows version is in the
+[`windows` branch](https://github.com/Andrea14-ing/AndView/tree/windows). The Windows version stays
+at 1.5 and does not get regular updates. It does not open HEIC photos.
+
 All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/releases).
 
 ## Main functions
