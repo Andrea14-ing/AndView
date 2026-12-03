@@ -1652,6 +1652,8 @@ static void act_text(Viewer *v)
     gtk_widget_destroy(dlg);
 }
 
+static void act_about(Viewer *v) { about_dialog(vwin(v)); }
+
 static void act_help(Viewer *v)
 {
     msg(vwin(v), GTK_MESSAGE_INFO,
@@ -1779,6 +1781,7 @@ static const VItem m_tools[] = {
 
 static const VItem m_help[] = {
     {"_Keyboard Shortcuts", GDK_KEY_F1, 0, act_help},
+    {"_About", 0, 0, act_about},
     {NULL, 0, 0, NULL},
 };
 

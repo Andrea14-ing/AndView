@@ -870,18 +870,7 @@ static void act_help(Browser *b)
         "In the viewer press F1 for the editing and retouching commands.");
 }
 
-static void act_about(Browser *b)
-{
-    GdkPixbuf *logo = gdk_pixbuf_new_from_resource_at_scale(APP_ICON_RESOURCE, 128, 128, TRUE, NULL);
-    gtk_show_about_dialog(bwin(b), "program-name", APP_NAME, "version", APP_VERSION,
-                          "comments", "Fast image browser, viewer and editor for Linux.", "logo", logo,
-                          "copyright", "© 2026 Andrea Ancillao",
-                          "website", "https://github.com/Andrea14-ing/AndView",
-                          "website-label", "github.com/Andrea14-ing/AndView",
-                          "license-type", GTK_LICENSE_GPL_3_0, NULL);
-    if (logo)
-        g_object_unref(logo);
-}
+static void act_about(Browser *b) { about_dialog(bwin(b)); }
 
 static void act_play(Browser *b)
 {

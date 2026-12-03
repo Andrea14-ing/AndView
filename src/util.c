@@ -442,3 +442,17 @@ gboolean trash_file(GtkWindow *parent, const char *path, int *allow_delete, GErr
     g_object_unref(f);
     return ok;
 }
+
+/* Help > About, in the browser and in the viewer. */
+void about_dialog(GtkWindow *parent)
+{
+    GdkPixbuf *logo = gdk_pixbuf_new_from_resource_at_scale(APP_ICON_RESOURCE, 128, 128, TRUE, NULL);
+    gtk_show_about_dialog(parent, "program-name", APP_NAME, "version", APP_VERSION,
+                          "comments", "Fast image browser, viewer and editor for Linux.", "logo", logo,
+                          "copyright", "© 2026 Andrea Ancillao",
+                          "website", "https://github.com/Andrea14-ing/AndView",
+                          "website-label", "github.com/Andrea14-ing/AndView",
+                          "license-type", GTK_LICENSE_GPL_3_0, NULL);
+    if (logo)
+        g_object_unref(logo);
+}

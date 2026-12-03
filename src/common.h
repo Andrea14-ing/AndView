@@ -78,6 +78,7 @@ GdkPixbuf *load_image(const char *path, GError **err);
 gboolean save_pixbuf(GdkPixbuf *pb, const char *path, int quality, const char *profile_from, GError **err);   /* preferences, given JPEG quality */
 cairo_surface_t *pixbuf_to_surface(GdkPixbuf *pb);
 int dialog_run(GtkDialog *d);   /* like gtk_dialog_run, but not modal: the parent is not dimmed */
+void about_dialog(GtkWindow *parent);
 void msg(GtkWindow *parent, GtkMessageType type, const char *fmt, ...) G_GNUC_PRINTF(3, 4);
 gboolean confirm(GtkWindow *parent, const char *fmt, ...) G_GNUC_PRINTF(2, 3);
 gboolean trash_file(GtkWindow *parent, const char *path, int *allow_delete, GError **err);
