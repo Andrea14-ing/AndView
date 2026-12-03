@@ -73,7 +73,7 @@ static void select_path(Browser *b, const char *path)
     for (gboolean ok = gtk_tree_model_get_iter_first(m, &it); ok; ok = gtk_tree_model_iter_next(m, &it)) {
         char *p;
         gtk_tree_model_get(m, &it, COL_PATH, &p, -1);
-        gboolean hit = !g_strcmp0(p, path);
+        gboolean hit = path_same(p, path);
         g_free(p);
         if (hit) {
             GtkTreePath *tp = gtk_tree_model_get_path(m, &it);
@@ -296,12 +296,8 @@ static gint sort_func(GtkTreeModel *m, GtkTreeIter *a, GtkTreeIter *b, gpointer 
             const char *ea = strrchr(na, '.'), *eb = strrchr(nb, '.');
             r = g_ascii_strcasecmp(ea ? ea : "", eb ? eb : "");
         }
-        if (r == 0) {
-            char *ka = g_utf8_collate_key_for_filename(na, -1), *kb = g_utf8_collate_key_for_filename(nb, -1);
-            r = strcmp(ka, kb);
-            g_free(ka);
-            g_free(kb);
-        }
+        if (r == 0)
+            r = name_order(na, nb);
     }
     g_free(na);
     g_free(nb);
@@ -349,11 +345,9 @@ static void load_dir(Browser *b, const char *dir)
     gint64 total = 0;
     const char *name;
     while ((name = g_dir_read_name(d))) {
-        if (name[0] == '.')
-            continue;
         char *full = g_build_filename(ndir, name, NULL);
         GStatBuf st;
-        if (g_stat(full, &st) == 0) {
+        if (!file_hidden(full) && g_stat(full, &st) == 0) {
             gboolean isdir = S_ISDIR(st.st_mode);
             gboolean video = !isdir && is_video_file(name);
             if (isdir || video || is_image_file(name)) {
@@ -414,7 +408,7 @@ void browser_refresh_file(Browser *b, const char *path)
     for (; ok; ok = gtk_tree_model_iter_next(m, &it)) {
         char *p;
         gtk_tree_model_get(m, &it, COL_PATH, &p, -1);
-        gboolean same = !strcmp(p, path);
+        gboolean same = path_same(p, path);
         g_free(p);
         if (same) {
             GStatBuf st;
@@ -426,7 +420,7 @@ void browser_refresh_file(Browser *b, const char *path)
     }
     /* not in the current folder listing: a new file was saved here */
     char *dir = g_path_get_dirname(path);
-    if (b->dir && !strcmp(dir, b->dir))
+    if (path_same(dir, b->dir))
         load_dir(b, b->dir);
     g_free(dir);
 }
@@ -448,7 +442,7 @@ static GPtrArray *image_list(Browser *b, const char *sel, int *idx)
             g_free(p);
             continue;
         }
-        if (sel && !strcmp(p, sel))
+        if (sel && path_same(p, sel))
             *idx = a->len;
         g_ptr_array_add(a, p);
     }
@@ -528,7 +522,7 @@ static gboolean open_pending(gpointer data)
         browser_set_mode(b, FALSE, NULL);   /* an image being edited stays in the viewer (Esc) */
     } else {
         char *dir = g_path_get_dirname(p);
-        if (!b->dir || strcmp(dir, b->dir))
+        if (!path_same(dir, b->dir))
             load_dir(b, dir);
         g_free(dir);
         open_viewer_at(b, p, FALSE, FALSE);
@@ -575,7 +569,8 @@ static void act_open_folder(Browser *b)
         gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(d), b->dir);
     if (gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_ACCEPT) {
         char *p = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(d));
-        load_dir(b, p);
+        if (p)
+            load_dir(b, p);
         g_free(p);
     }
     gtk_widget_destroy(d);
@@ -682,7 +677,7 @@ static void act_batch_rename(Browser *b)
 static void act_delete(Browser *b)
 {
     GPtrArray *s = selected(b, FALSE);
-    if (s->len && confirm(bwin(b), "Move %u files to the trash?", s->len)) {
+    if (s->len && confirm(bwin(b), "Move %u files to the Recycle Bin?", s->len)) {
         int fail = 0, allow = -1;
         for (guint i = 0; i < s->len && allow != 0; i++)
             if (!trash_file(bwin(b), g_ptr_array_index(s, i), &allow, NULL) && allow != 0)
@@ -721,7 +716,9 @@ static void act_rename(Browser *b)
         const char *nn = gtk_entry_get_text(GTK_ENTRY(e));
         char *np = g_build_filename(dir, nn, NULL);
         if (*nn && strcmp(nn, base)) {
-            if (g_file_test(np, G_FILE_TEST_EXISTS))
+            if (!file_name_valid(nn))
+                msg(bwin(b), GTK_MESSAGE_ERROR, "A file name cannot contain  \\ / : * ? \" < > |");
+            else if (g_file_test(np, G_FILE_TEST_EXISTS) && !path_same(np, path))   /* a change of case is fine */
                 msg(bwin(b), GTK_MESSAGE_ERROR, "A file named “%s” already exists.", nn);
             else if (g_rename(path, np) != 0)
                 msg(bwin(b), GTK_MESSAGE_ERROR, "Could not rename: %s", g_strerror(errno));
@@ -861,7 +858,7 @@ static void act_help(Browser *b)
         "Browser\n"
         "  Double-click / Enter: open image or folder\n"
         "  Backspace: parent folder    F5: refresh\n"
-        "  F2: rename    Delete: move to trash    Ctrl+A: select all\n"
+        "  F2: rename    Delete: move to the Recycle Bin    Ctrl+A: select all\n"
         "  Ctrl+click, Shift+click: multiple selection\n"
         "  Ctrl+wheel: thumbnail size\n"
         "  F: open full screen    S: slideshow    P: compare (2-4 selected)\n"
@@ -904,7 +901,7 @@ static const BItem m_file[] = {
 static const BItem m_edit[] = {
     {"Select _All", GDK_KEY_a, GDK_CONTROL_MASK, act_select_all},
     {"_Rename…", GDK_KEY_F2, 0, act_rename},
-    {"Move to _Trash", 0, 0, act_delete},
+    {"Move to Recycle _Bin", 0, 0, act_delete},
     {"-", 0, 0, NULL},
     {"_Copy To…", GDK_KEY_c, GDK_CONTROL_MASK | GDK_SHIFT_MASK, act_copy_to},
     {"_Move To…", GDK_KEY_x, GDK_CONTROL_MASK | GDK_SHIFT_MASK, act_move_to},
@@ -1148,7 +1145,14 @@ static void on_sort_changed(GtkWidget *w, Browser *b)
 
 static void on_entry_activate(GtkEntry *e, Browser *b)
 {
-    char *p = g_filename_from_utf8(gtk_entry_get_text(e), -1, NULL, NULL, NULL);
+    char *t = g_strstrip(g_strdup(gtk_entry_get_text(e)));
+    gsize n = strlen(t);
+    if (n > 1 && t[0] == '"' && t[n - 1] == '"') {   /* as copied by Explorer's "Copy as path" */
+        t[n - 1] = 0;
+        memmove(t, t + 1, n - 1);
+    }
+    char *p = *t ? path_absolute(t) : NULL;
+    g_free(t);
     if (p && g_file_test(p, G_FILE_TEST_IS_DIR))
         load_dir(b, p);
     else if (p && g_file_test(p, G_FILE_TEST_IS_REGULAR)) {
@@ -1173,7 +1177,7 @@ static void tree_add(GtkTreeStore *s, GtkTreeIter *parent, const char *name, con
 
 static gint cmp_names(gconstpointer a, gconstpointer b)
 {
-    return g_utf8_collate(*(char *const *)a, *(char *const *)b);
+    return name_order(*(char *const *)a, *(char *const *)b);
 }
 
 /* Subfolders are read lazily the first time a node is expanded. */
@@ -1196,10 +1200,8 @@ static gboolean on_test_expand(GtkTreeView *tv, GtkTreeIter *iter, GtkTreePath *
     if (d) {
         const char *n;
         while ((n = g_dir_read_name(d))) {
-            if (n[0] == '.')
-                continue;
             char *full = g_build_filename(path, n, NULL);
-            if (g_file_test(full, G_FILE_TEST_IS_DIR))
+            if (g_file_test(full, G_FILE_TEST_IS_DIR) && !file_hidden(full))
                 g_ptr_array_add(names, g_strdup(n));
             g_free(full);
         }
@@ -1226,9 +1228,53 @@ static void on_tree_selection(GtkTreeSelection *sel, Browser *b)
         return;
     char *path;
     gtk_tree_model_get(m, &it, T_PATH, &path, -1);
-    if (path && (!b->dir || strcmp(path, b->dir)))
+    if (path && !path_same(path, b->dir))
         load_dir(b, path);
     g_free(path);
+}
+
+static gboolean tree_has_root(Browser *b, const char *path)
+{
+    GtkTreeModel *m = GTK_TREE_MODEL(b->tstore);
+    GtkTreeIter it;
+    gboolean found = FALSE;
+    for (gboolean ok = gtk_tree_model_get_iter_first(m, &it); ok && !found; ok = gtk_tree_model_iter_next(m, &it)) {
+        char *p;
+        gtk_tree_model_get(m, &it, T_PATH, &p, -1);
+        found = path_same(p, path);
+        g_free(p);
+    }
+    return found;
+}
+
+static void drive_add(const char *name, const char *path, gpointer data)
+{
+    Browser *b = data;
+    if (!tree_has_root(b, path))
+        tree_add(b->tstore, NULL, name, path);
+}
+
+static void drive_note(const char *name, const char *path, gpointer present)
+{
+    g_hash_table_add(present, g_strdup(path));
+}
+
+/* A memory card or USB stick was connected or removed: the other drives stay as expanded. */
+void browser_update_drives(Browser *b)
+{
+    GHashTable *present = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+    drives_foreach(drive_note, present);
+    GtkTreeModel *m = GTK_TREE_MODEL(b->tstore);
+    GtkTreeIter it;
+    for (gboolean ok = gtk_tree_model_get_iter_first(m, &it); ok;) {
+        char *p;
+        gtk_tree_model_get(m, &it, T_PATH, &p, -1);
+        gboolean gone = p && strlen(p) == 3 && p[1] == ':' && !g_hash_table_contains(present, p);
+        g_free(p);
+        ok = gone ? gtk_tree_store_remove(b->tstore, &it) : gtk_tree_model_iter_next(m, &it);
+    }
+    g_hash_table_unref(present);
+    drives_foreach(drive_add, b);
 }
 
 static void build_tree(Browser *b)
@@ -1241,14 +1287,12 @@ static void build_tree(Browser *b)
         g_get_user_special_dir(G_USER_DIRECTORY_DOWNLOAD),
     };
     for (gsize i = 0; i < G_N_ELEMENTS(special); i++)
-        if (special[i] && strcmp(special[i], g_get_home_dir()) && g_file_test(special[i], G_FILE_TEST_IS_DIR)) {
+        if (special[i] && !path_same(special[i], g_get_home_dir()) && g_file_test(special[i], G_FILE_TEST_IS_DIR)) {
             char *n = g_filename_display_basename(special[i]);
             tree_add(b->tstore, NULL, n, special[i]);
             g_free(n);
         }
-    if (g_file_test("/media", G_FILE_TEST_IS_DIR))
-        tree_add(b->tstore, NULL, "Drives (/media)", "/media");
-    tree_add(b->tstore, NULL, "File System", "/");
+    drives_foreach(drive_add, b);
 
     b->tree = gtk_tree_view_new_with_model(GTK_TREE_MODEL(b->tstore));
     gtk_tree_view_set_headers_visible(GTK_TREE_VIEW(b->tree), FALSE);
@@ -1334,7 +1378,7 @@ Browser *browser_new(const char *dir)
     gtk_toolbar_insert(GTK_TOOLBAR(tb), gtk_separator_tool_item_new(), -1);
     tool_button(tb, "object-rotate-left", "Rotate left and save", act_rot_left, b);
     tool_button(tb, "object-rotate-right", "Rotate right and save", act_rot_right, b);
-    tool_button(tb, "edit-delete", "Move to trash (Delete)", act_delete, b);
+    tool_button(tb, "edit-delete", "Move to the Recycle Bin (Delete)", act_delete, b);
     tool_button(tb, "document-save-as", "Batch convert selected images (Ctrl+B)", act_batch_convert, b);
     tool_button(tb, "edit-find-replace", "Batch rename selected images (Ctrl+M)", act_batch_rename, b);
     gtk_toolbar_insert(GTK_TOOLBAR(tb), gtk_separator_tool_item_new(), -1);

@@ -6,7 +6,6 @@
 
 #define APP_NAME "AndView"
 #define APP_ID "andview"
-#define APP_BUS_ID "org.andview.AndView"   /* single instance: a second launch hands its file over */
 #define APP_VERSION "1.5"
 #define APP_ICON_RESOURCE "/org/andview/andview.png"   /* embedded, see data/andview.gresource.xml */
 #define APP_SOFTWARE APP_NAME " " APP_VERSION   /* written as the processing software */
@@ -48,6 +47,25 @@ GtkWidget *save_opts_widget(const char *type, GCallback on_format, gpointer data
 const SaveFormat *save_opts_widget_format(GtkWidget *w);
 void save_opts_widget_get(GtkWidget *w, SaveOpts *o);
 char *save_path_with_ext(const char *path, const SaveFormat *f);   /* swaps a known image extension */
+
+/* win32.c: everything that talks to Windows directly */
+int name_order(const char *a, const char *b);       /* as File Explorer sorts */
+gboolean path_same(const char *a, const char *b);   /* ignores case, as Windows does */
+const char *path_dot(const char *path);             /* the dot of the extension, or NULL */
+char *path_absolute(const char *path);
+gboolean file_hidden(const char *path);
+void clean_file_name(char *name);                   /* '-' for what Windows does not allow */
+gboolean file_name_valid(const char *name);
+gboolean file_replace(const char *tmp, const char *path);   /* moves tmp over path */
+gboolean open_with_system(const char *target);      /* a file or a web address */
+GdkPixbuf *shell_thumbnail(const char *path, int size);   /* NULL if none; thread-safe */
+gboolean trash_path(const char *path, GError **err);
+void drives_foreach(void (*add)(const char *name, const char *path, gpointer data), gpointer data);
+void setup_appearance(void);
+gboolean instance_hand_over(const char *path);      /* TRUE: a running AndView opens it */
+void instance_listen(Browser *b);
+void *lib_open(const char *name);
+void *lib_symbol(void *lib, const char *name);
 
 /* util.c: settings, formats, load/save, dialogs */
 typedef struct {
@@ -131,6 +149,7 @@ typedef void (*RetouchDone)(GdkPixbuf *result, gpointer data);
 void retouch_open(GtkWindow *parent, GdkPixbuf *img, int start_tool, RetouchDone done, gpointer data);
 
 /* metadata.c: EXIF/XMP/ICC reading, editing and lossless JPEG metadata handling */
+struct _ExifData *exif_from_file(const char *path);   /* NULL if none */
 char *exif_summary(const char *path);              /* a few camera lines, NULL if none */
 void metadata_window(GtkWindow *parent, const char *path);
 /* Copies EXIF from src to the freshly written JPEG dst, fixing orientation and size. */
@@ -191,6 +210,7 @@ Browser *browser_new(const char *dir);
 void browser_open_file(Browser *b, const char *path);
 void browser_open_external(Browser *b, const char *path);
 void browser_reload(Browser *b);
+void browser_update_drives(Browser *b);   /* a drive was connected or removed */
 void browser_refresh_file(Browser *b, const char *path);
 GPtrArray *browser_selected(Browser *b);   /* selected image paths, possibly empty */
 /* The viewer is a page of the browser window (one window, two modes). */

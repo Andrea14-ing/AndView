@@ -1,6 +1,7 @@
 /* metadata.c - EXIF/GPS/XMP/ICC viewing, EXIF editing and lossless JPEG metadata rewriting */
 #include "common.h"
 #include <libexif/exif-data.h>
+#include <libexif/exif-loader.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -88,10 +89,33 @@ static GByteArray *jpeg_rebuild(const guchar *d, gsize n, const guchar *exif, gs
 
 static gboolean write_atomic(const char *path, const guint8 *data, gsize len, GError **err)
 {
+    /* a file that is being read (a thumbnail, the virus scanner) cannot be replaced: try again */
+    for (int i = 0; i < 20; i++) {
+        if (g_file_set_contents(path, (const char *)data, len, NULL))
+            return TRUE;
+        g_usleep(50000);
+    }
     return g_file_set_contents(path, (const char *)data, len, err);
 }
 
 /* ---------- EXIF helpers ---------- */
+
+/* exif_data_new_from_file() opens only names in the system code page: this one takes any. */
+ExifData *exif_from_file(const char *path)
+{
+    FILE *f = g_fopen(path, "rb");
+    if (!f)
+        return NULL;
+    ExifLoader *l = exif_loader_new();
+    guchar buf[1024];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof buf, f)) > 0 && exif_loader_write(l, buf, n))
+        ;
+    fclose(f);
+    ExifData *ed = exif_loader_get_data(l);
+    exif_loader_unref(l);
+    return ed;
+}
 
 static char *entry_value(ExifEntry *e)
 {
@@ -138,7 +162,7 @@ static const ExifTag summary_tags[] = {
 
 char *exif_summary(const char *path)
 {
-    ExifData *ed = exif_data_new_from_file(path);
+    ExifData *ed = exif_from_file(path);
     if (!ed)
         return NULL;
     GString *s = g_string_new(NULL);
@@ -247,7 +271,7 @@ static gboolean write_exif(ExifData *ed, const char *path, GError **err)
 
 gboolean meta_copy_exif(const char *src, const char *dst, int width, int height)
 {
-    ExifData *ed = exif_data_new_from_file(src);
+    ExifData *ed = exif_from_file(src);
     if (!ed)
         return FALSE;
     ExifByteOrder bo = exif_data_get_byte_order(ed);
@@ -268,7 +292,7 @@ gboolean meta_copy_exif(const char *src, const char *dst, int width, int height)
  * when the file has none. */
 gboolean meta_set_software(const char *path)
 {
-    ExifData *ed = exif_data_new_from_file(path);
+    ExifData *ed = exif_from_file(path);
     if (!ed) {
         ed = exif_data_new();
         if (!ed)
@@ -367,8 +391,10 @@ static void file_rows(Meta *m, GtkListStore *s)
         add_rowf(s, "File size", "%s (%" G_GINT64_FORMAT " bytes)", fs, (gint64)size);
         g_free(fs);
         const char *ct = g_file_info_get_content_type(fi);
-        if (ct)
-            add_row(s, "MIME type", ct);
+        char *mime = ct ? g_content_type_get_mime_type(ct) : NULL;   /* ct is an extension on Windows */
+        if (mime)
+            add_row(s, "MIME type", mime);
+        g_free(mime);
         const char *times[][2] = {{"time::modified", "Modified"}, {"time::access", "Accessed"},
                                   {"time::created", "Created"}};
         for (gsize i = 0; i < G_N_ELEMENTS(times); i++)
@@ -516,7 +542,7 @@ static void on_open_map(GtkButton *b, Meta *m)
 {
     char *uri = g_strdup_printf("https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f#map=16/%.6f/%.6f",
                                 m->lat, m->lon, m->lat, m->lon);
-    gtk_show_uri_on_window(GTK_WINDOW(m->win), uri, GDK_CURRENT_TIME, NULL);
+    open_with_system(uri);
     g_free(uri);
 }
 
@@ -668,7 +694,7 @@ void metadata_window(GtkWindow *parent, const char *path)
     gtk_notebook_append_page(GTK_NOTEBOOK(nb), kv_view(GTK_TREE_MODEL(fs), 2, t2), gtk_label_new("File"));
     g_object_unref(fs);
 
-    ExifData *ed = exif_data_new_from_file(path);
+    ExifData *ed = exif_from_file(path);
     m->exif = gtk_list_store_new(3, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING);
     if (ed)
         exif_data_foreach_content(ed, exif_content_cb, m);
@@ -722,7 +748,7 @@ static void meta_edit(Meta *m)
         msg(GTK_WINDOW(m->win), GTK_MESSAGE_INFO, "EXIF editing is supported for JPEG files.");
         return;
     }
-    ExifData *ed = exif_data_new_from_file(m->path);
+    ExifData *ed = exif_from_file(m->path);
     if (!ed) {
         ed = exif_data_new();
         exif_data_set_byte_order(ed, EXIF_BYTE_ORDER_INTEL);
@@ -793,7 +819,7 @@ static void meta_edit(Meta *m)
 
 int meta_orientation(const char *path)
 {
-    ExifData *ed = exif_data_new_from_file(path);
+    ExifData *ed = exif_from_file(path);
     if (!ed)
         return 1;
     ExifEntry *e = exif_content_get_entry(ed->ifd[EXIF_IFD_0], EXIF_TAG_ORIENTATION);
@@ -859,7 +885,7 @@ GDateTime *meta_date_taken(const char *path, gboolean *from_exif)
         gint64 t = video_created(path);
         dt = t ? g_date_time_new_from_unix_local(t) : NULL;
     }
-    ExifData *ed = dt || is_video_file(path) ? NULL : exif_data_new_from_file(path);
+    ExifData *ed = dt || is_video_file(path) ? NULL : exif_from_file(path);
     for (gsize i = 0; ed && !dt && i < G_N_ELEMENTS(tags); i++) {
         ExifEntry *e = exif_content_get_entry(ed->ifd[tags[i].ifd], tags[i].tag);
         int Y, M, D, h, m, sec;
@@ -882,7 +908,7 @@ GDateTime *meta_date_taken(const char *path, gboolean *from_exif)
  * keeping orientation and everything else. */
 gboolean meta_update_dims(const char *path, int width, int height)
 {
-    ExifData *ed = exif_data_new_from_file(path);
+    ExifData *ed = exif_from_file(path);
     if (!ed)
         return FALSE;
     ExifByteOrder bo = exif_data_get_byte_order(ed);

@@ -166,7 +166,7 @@ static double rational(ExifData *ed, ExifTag tag)
 static void exif_sensor(Msr *b)
 {
     b->exif_w = b->exif_h = 0;
-    ExifData *ed = b->path ? exif_data_new_from_file(b->path) : NULL;
+    ExifData *ed = b->path ? exif_from_file(b->path) : NULL;
     if (!ed)
         return;
     double fx = rational(ed, EXIF_TAG_FOCAL_PLANE_X_RESOLUTION), fy = rational(ed, EXIF_TAG_FOCAL_PLANE_Y_RESOLUTION);
@@ -361,7 +361,7 @@ static void draw_meas(Msr *b, cairo_t *cr, const Meas *m, double scale, double o
     }
     char txt[96];
     label_text(b, m, txt, sizeof txt);
-    cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_select_font_face(cr, "Segoe UI", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, fs);
     cairo_text_extents_t te;
     cairo_text_extents(cr, txt, &te);

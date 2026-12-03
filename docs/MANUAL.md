@@ -7,14 +7,14 @@ The details behind the [README](../README.md): every function, how it works and 
 - [Image processing](#image-processing)
 - [Known limits](#known-limits)
 - [Tests](#tests)
-- [AppImage build](#appimage-build)
+- [Windows packages](#windows-packages)
 
 ## Single instance
 
-AndView runs as a single instance. When it is already open, launching it again (from the file
-manager, the menu or the command line) opens the image or folder in the window already running,
+AndView runs as a single instance. When it is already open, launching it again (from File
+Explorer, the Start menu or the command line) opens the image or folder in the window already running,
 brings it to the front and quits. If a board or dialog is open there, the image waits until it
-closes. Without a D-Bus session bus every launch runs on its own.
+closes.
 
 ## Features
 
@@ -28,16 +28,15 @@ closes. Without a D-Bus session bus every launch runs on its own.
   **Tools**, once, in both modes: Crop, Rotate / Straighten, Retouch, Edit Lab, Color Analysis
   and Measure, followed by the batch tools. From the browser, a board opens the selected image
   in the viewer first (Color Analysis reads the file directly).
-- **Icon**: the icon is compiled into the program in 8 sizes (16–512 px) and given to every
-  window. Docks and launchers look icons up by name, so when AndView is not installed the
-  program copies them once into `~/.local/share/icons/hicolor`, and `Icon=andview` works for a
-  program run from any folder.
+- **Folder tree**: Home, Pictures, Desktop and Downloads, then every drive. Memory cards and USB
+  sticks appear when they are connected and go when they are removed. Hidden files and folders
+  are left out.
 - **Browser**: folder tree, multi-threaded thumbnails, preview with file and camera data,
-  sort by name/date/size/type, rename, trash, copy/move, rotate files (EXIF kept).
+  sort by name (in the order of File Explorer)/date/size/type, rename, Recycle Bin, copy/move, rotate files (EXIF kept).
 - **Videos** (MP4, MOV, MKV, AVI, WebM, MTS and more) are listed with the photos, with a
-  still taken from the shared thumbnail cache or made with `ffmpegthumbnailer`, and a play
+  still made by Windows, as in File Explorer (for the formats Windows can decode), and a play
   sign. Opening one shows its still with a **Play video** button (or press P) that starts the
-  system's video player; the preview pane has the same button. They can be renamed, copied,
+  default video player; the preview pane has the same button. They can be renamed, copied,
   moved and deleted with the photos; slideshow, batch convert and the image tools skip them.
 - **Color management**:
   - **Opening**: an image with an embedded ICC profile (JPEG, PNG, TIFF, WebP) is converted
@@ -62,8 +61,8 @@ closes. Without a D-Bus session bus every launch runs on its own.
     are lost once it goes through AndView, even when it is saved back with its own profile; and
     saving 8 bits in a very wide space such as ProPhoto is coarser than in sRGB (on the test
     image, a mean difference of 0.8 levels after a round trip, against 0 in sRGB).
-  - Needs LittleCMS (liblcms2-2, included in the AppImage); without it images are shown and
-    saved as before, without conversion or profiles.
+  - Uses LittleCMS (`liblcms2-2.dll`, included); without it images are shown and saved
+    without conversion or profiles.
 - **Viewer**: hold the left button to see the image at 100% and drag to look around (an image
   smaller than the window is enlarged to fill it instead; release returns to the previous view;
   Shift+drag selects an area), background preloading of the next images in the folder (switching between
@@ -129,8 +128,8 @@ closes. Without a D-Bus session bus every launch runs on its own.
     Larger finds more matches and removes coarser, blotchy noise, but is slower.
   On a test photo with added noise it leaves a third less error than the previous filter
   (RMSE 3.7 instead of 5.5); a 24 MP photo takes about 4 s on 14 cores.
-- Adjustment dialogs are non-modal and open in the bottom-right corner, so the window manager
-  does not dim the image; the image stays where it is while a dialog is open.
+- Adjustment dialogs are non-modal and open in the bottom-right corner, so they
+  hide as little of the image as possible; it stays where it is while a dialog is open.
 - **Retouch board** (D; C opens it on the clone stamp, Ctrl+H on the healing brush):
   - Drawing: Pen, Highlighter, Line, Arrow (Shift snaps to 45°), Rectangle, Ellipse, Text.
   - Retouching: Clone Stamp (Ctrl+click sets the source), Healing Brush / spot removal
@@ -206,7 +205,7 @@ closes. Without a D-Bus session bus every launch runs on its own.
   `-3`… so nothing is overwritten.
 
 F1 lists the shortcuts in the browser and in the viewer. Settings, including the preload count
-and cache memory limit, are stored in `~/.config/andview/settings.ini`.
+and cache memory limit, are stored in `%LOCALAPPDATA%\andview\settings.ini`.
 
 ## Image processing
 
@@ -222,49 +221,34 @@ All filters run on every CPU core. Measured with `make bench` (tests/bench.c) on
 | Brightness | lift towards white / scale towards black: no highlight clipping | LUT |
 | Resize, batch resize | area-integrating filter, alias-free | ~0.1 s |
 
-Deleting on a location without a trash (USB sticks, network shares, /tmp) asks before
+Deleting on a location without a Recycle Bin (USB sticks, network shares) asks before
 deleting permanently.
 
 ## Known limits
 
 - Saving an edited JPEG recompresses it; the embedded EXIF thumbnail is dropped.
-- Readable formats depend on the installed gdk-pixbuf loaders (RAW, HEIF and AVIF need
-  their own packages).
+- Camera RAW files are not supported.
+- The program uses the light or dark theme Windows has when it starts.
 - Editing and stripping metadata in place is supported for JPEG files only.
 
 ## Tests
 
-`make bench` measures the image algorithms. `tests/gui/` holds the GUI suites:
-they drive the program through XTest inside an isolated Xephyr display (`:7`), never on the
-desktop itself, on test images and videos that `fixtures.py` generates.
+`make check` runs tests/windows.c, which checks without a window what is specific to Windows: file
+names outside the system code page, every output format in every color space, EXIF, lossless
+crop, saving over a file in use, sort order, forbidden names and the Recycle Bin (it leaves a small
+test image there). `build/check.exe <video>` also tries a video thumbnail. `make bench` measures the
+image algorithms.
 
-```bash
-tests/gui/run_all.sh                 # all suites, in a temporary folder
-tests/gui/run_all.sh /tmp/t color    # one suite, keeping results and screenshots in /tmp/t
-```
+## Windows packages
 
-Suites: `viewer` (navigation, editing, dialogs, save, delete, slideshow), `tools` (retouch,
-browser, compare, batch), `rotate`, `save` (selection-only batch, date names, Save As
-options), `modes` (one window), `color` (Color Analysis against a reference of
-ColorAnalysis.py), `video`, `shadows` (tonal ranges, contrast, saturation, mask, image not
-shifted), `lab` (Edit Lab: channels, all edge algorithms, steps, apply / cancel), `measure` (scale
-from sensor, EXIF and reference length, crop and portrait images, editing, CSV, draw on image),
-`batch` (Batch Convert: subfolder destination, size presets, aspect ratio on and off, optimized JPEG),
-`profiles` (the source profile, or sRGB, or a chosen color space embedded on Save, Save As and Batch
-Convert, with the right colors), `colorspaces` (the same nine colors in seven color spaces, linear ProPhoto
-included, read by the Color Analysis board against values computed from each profile without LittleCMS, and its
-gamut triangle at each profile's primaries),
-`retouch` (panel width, sharpen strength and colors, no pile-up within a stroke, noise reduction, film
-grain: amount, monochrome and color, size; undo), `single` (a second launch hands its image, folder or relative
-path over to the running window and quits; over an open board the image waits for it to close).
-The suites stop only the AndView copies they started on the test display, never your own, and run
-on a private D-Bus session bus (`testbus.py`), so a test launch never hands its file to your AndView. They need Xephyr, python3-xlib, Pillow, ImageMagick and GStreamer.
+`make dist` builds both files in `dist/`. They carry the same program with GTK 3, the image
+loaders, LittleCMS, the icons and the licenses of every library (`licenses` folder).
 
-## AppImage build
+- **Installer**: installs in `%LOCALAPPDATA%\Programs\AndView` for the current user, without
+  administrator rights. It adds AndView to the **Open with** menu of images; the desktop shortcut
+  is optional. Uninstall it from Windows Settings, under Apps. `/S` installs silently, `/D=folder`
+  (last, without quotes) chooses the folder.
+- **Portable zip**: runs from any folder. Settings are kept in
+  `%LOCALAPPDATA%\andview\settings.ini` here too, shared with the installed program.
 
-It is compiled in its own folder (`./andview`, `build/` and the .deb are not touched) and
-carries libexif, libtiff with its codecs, libjpeg and LittleCMS; GTK 3 and the rest of the
-desktop stack come from the system. It needs glibc 2.38 or newer (Debian 13, Ubuntu 24.04,
-Fedora 39 and later) and FUSE (or run it with `--appimage-extract-and-run`). Settings are
-shared with the installed program (`~/.config/andview`). appimagetool is kept in
-`packaging/cache`.
+What is specific to Windows in the code is in `src/win32.c`.

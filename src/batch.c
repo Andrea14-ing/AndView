@@ -42,9 +42,7 @@ static gboolean is_sep(char c)
 static char *clean_text(const char *t)
 {
     char *s = g_strstrip(g_strdup(t ? t : ""));
-    for (char *p = s; *p; p++)
-        if (*p == '/' || *p == '\\' || *p == ':' || (guchar)*p < 32)
-            *p = '-';
+    clean_file_name(s);
     return s;
 }
 
@@ -88,13 +86,24 @@ static char *expand_pattern(const char *pattern, const char *base, GDateTime *dt
             g_string_append_c(s, *p++);
         }
     }
-    return g_string_free(s, FALSE);
+    char *r = g_string_free(s, FALSE);
+    clean_file_name(r);
+    return r;
 }
 
 static gboolean has_date_token(const char *pattern)
 {
     return strstr(pattern, "YYYY") || strstr(pattern, "MM") || strstr(pattern, "DD") || strstr(pattern, "hh") ||
            strstr(pattern, "mm") || strstr(pattern, "ss");
+}
+
+/* dir\name[-k]ext */
+static char *join_name(const char *dir, const char *name, int k, const char *ext)
+{
+    char *n = k ? g_strdup_printf("%s-%d%s", name, k, ext) : g_strconcat(name, ext, NULL);
+    char *r = g_build_filename(dir, n, NULL);
+    g_free(n);
+    return r;
 }
 
 static char *strip_ext(const char *path)
@@ -225,7 +234,7 @@ static char *dest_folder(Batch *bt)
     if (gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(bt->dest[DEST_OTHER])))
         return gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(bt->other));
     char *sub = g_strstrip(g_strdup(gtk_entry_get_text(GTK_ENTRY(gtk_bin_get_child(GTK_BIN(bt->sub))))));
-    while (*sub == '/')
+    while (*sub == '/' || *sub == '\\')
         memmove(sub, sub + 1, strlen(sub));
     char *r = *sub && !strstr(sub, "..") ? g_build_filename(bt->srcdir, sub, NULL) : NULL;
     g_free(sub);
@@ -259,12 +268,13 @@ static gboolean batch_step(gpointer data)
         g_free(name);
         name = g_strdup(base);
     }
-    char *dst = g_strdup_printf("%s/%s.%s", bt->outdir, name, of->ext);
+    char *ext = g_strconcat(".", of->ext, NULL), *dst = join_name(bt->outdir, name, 0, ext);
     if (!gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(bt->overwrite)))
         for (int k = 2; g_file_test(dst, G_FILE_TEST_EXISTS); k++) {
             g_free(dst);
-            dst = g_strdup_printf("%s/%s-%d.%s", bt->outdir, name, k, of->ext);
+            dst = join_name(bt->outdir, name, k, ext);
         }
+    g_free(ext);
 
     GError *e = NULL;
     GdkPixbuf *pb = load_image(src, &e);
@@ -279,7 +289,7 @@ static gboolean batch_step(gpointer data)
     char *bname = g_path_get_basename(src);
     if (pb && save_pixbuf_opts(pb, dst, of->type, &bt->so, src, &e)) {
         if (!strcmp(of->type, "jpeg") && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(bt->keep_exif)) &&
-            strcmp(src, dst))
+            !path_same(src, dst))
             meta_copy_exif(src, dst, gdk_pixbuf_get_width(pb), gdk_pixbuf_get_height(pb));
         char *dn = g_path_get_basename(dst), *l = g_strdup_printf("%s  →  %s", bname, dn);
         log_line(bt, l);
@@ -448,7 +458,7 @@ static void on_sub_typed(GtkEditable *e, Batch *bt)
 
 static int cmp_names(gconstpointer a, gconstpointer b)
 {
-    return g_utf8_collate(*(char *const *)a, *(char *const *)b);
+    return name_order(*(char *const *)a, *(char *const *)b);
 }
 
 /* Existing subfolders of dir (two levels, hidden ones left out), sorted. */
@@ -459,10 +469,8 @@ static void add_subfolders(GPtrArray *out, const char *dir, const char *prefix, 
         return;
     const char *n;
     while ((n = g_dir_read_name(d))) {
-        if (n[0] == '.')
-            continue;
         char *full = g_build_filename(dir, n, NULL);
-        if (g_file_test(full, G_FILE_TEST_IS_DIR)) {
+        if (g_file_test(full, G_FILE_TEST_IS_DIR) && !file_hidden(full)) {
             char *rel = prefix ? g_build_filename(prefix, n, NULL) : g_strdup(n);
             g_ptr_array_add(out, rel);
             if (depth > 1)
@@ -669,26 +677,26 @@ static void compute_targets(Rename *r)
     const char *pattern = gtk_entry_get_text(GTK_ENTRY(r->pattern));
     char *text = clean_text(gtk_entry_get_text(GTK_ENTRY(r->text)));
     int start = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(r->start));
-    GHashTable *used = g_hash_table_new(g_str_hash, g_str_equal);
+    GHashTable *used = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);   /* names in one case */
     g_ptr_array_set_size(r->targets, 0);
     for (guint i = 0; i < r->files->len; i++) {
         const char *src = g_ptr_array_index(r->files, i);
-        const char *dot = strrchr(src, '.');
-        if (dot && strchr(dot, '/'))
-            dot = NULL;
+        const char *dot = path_dot(src);
         char *base = strip_ext(src), *dir = g_path_get_dirname(src);
         char *name = expand_pattern(pattern, base, g_ptr_array_index(r->dates, i), text, start + i);
         if (!*name) {
             g_free(name);
             name = g_strdup(base);
         }
-        char *full = g_strdup_printf("%s/%s%s", dir, name, dot ? dot : "");
-        for (int k = 2; strcmp(full, src) && (g_hash_table_contains(used, full) ||
-                                              g_file_test(full, G_FILE_TEST_EXISTS)); k++) {
+        char *full = join_name(dir, name, 0, dot ? dot : ""), *key = g_utf8_casefold(full, -1);
+        for (int k = 2; !path_same(full, src) && (g_hash_table_contains(used, key) ||
+                                                  g_file_test(full, G_FILE_TEST_EXISTS)); k++) {
             g_free(full);
-            full = g_strdup_printf("%s/%s-%d%s", dir, name, k, dot ? dot : "");
+            g_free(key);
+            full = join_name(dir, name, k, dot ? dot : "");
+            key = g_utf8_casefold(full, -1);
         }
-        g_hash_table_add(used, full);
+        g_hash_table_add(used, key);
         g_ptr_array_add(r->targets, full);
         g_free(name);
         g_free(dir);
@@ -788,7 +796,7 @@ void batch_rename_dialog(GtkWindow *parent, GPtrArray *files, Browser *b)
             const char *src = g_ptr_array_index(files, i), *dst = g_ptr_array_index(r.targets, i);
             if (!strcmp(src, dst))
                 ok++;
-            else if (g_file_test(dst, G_FILE_TEST_EXISTS) || g_rename(src, dst) != 0)
+            else if ((g_file_test(dst, G_FILE_TEST_EXISTS) && !path_same(src, dst)) || g_rename(src, dst) != 0)
                 fail++;
             else {
                 ok++;

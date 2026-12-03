@@ -1,16 +1,20 @@
-CC      ?= gcc
-PKGS    = gtk+-3.0 libexif libtiff-4 libpng
+# AndView for Windows. Build from the "MSYS2 UCRT64" shell; see README.md for the packages.
+CC       = gcc
+PKGS     = gtk+-3.0 libexif libtiff-4 libpng
 CFLAGS  ?= -O2 -g
-CFLAGS  += -std=gnu11 -Wall -Wextra -Wno-unused-parameter $(shell pkg-config --cflags $(PKGS))
-LDLIBS  = $(shell pkg-config --libs $(PKGS)) -ljpeg -lm
-PREFIX  ?= $(HOME)/.local
+# _FILE_OFFSET_BITS: fseeko() past 2 GB, for long videos
+CFLAGS  += -std=gnu11 -Wall -Wextra -Wno-unused-parameter -D_FILE_OFFSET_BITS=64 $(shell pkg-config --cflags $(PKGS))
+LDLIBS   = $(shell pkg-config --libs $(PKGS)) -ljpeg -lm -lole32 -luuid -lshell32 -lshlwapi -lgdi32 -ldwmapi -ladvapi32
+VERSION := $(shell sed -n 's/^.define APP_VERSION "\(.*\)"/\1/p' src/common.h)
+comma   := ,
+VER_NUM := $(subst .,$(comma),$(VERSION)),0,0
 
 SRC = $(wildcard src/*.c)
-OBJ = $(SRC:src/%.c=build/%.o) build/resources.o
-ICON_SIZES = 16 24 32 48 64 128 256 512
+LIB = $(filter-out build/main.o,$(SRC:src/%.c=build/%.o))
+OBJ = build/main.o $(LIB) build/resources.o build/andview.res.o
 
-andview: $(OBJ)
-	$(CC) -o $@ $(OBJ) $(LDLIBS)
+andview.exe: $(OBJ)
+	$(CC) -mwindows -o $@ $(OBJ) $(LDLIBS)
 
 build/%.o: src/%.c src/common.h | build
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -18,38 +22,30 @@ build/%.o: src/%.c src/common.h | build
 build:
 	mkdir -p build
 
-# the window icon is compiled into the binary
+# the window icons are compiled into the program
 build/resources.c: data/andview.gresource.xml $(wildcard data/icons/hicolor/*/apps/andview.png) | build
 	glib-compile-resources --sourcedir=data --generate-source --target=$@ $<
 
 build/resources.o: build/resources.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-install: andview
-	install -Dm755 andview $(DESTDIR)$(PREFIX)/bin/andview
-	install -Dm644 andview.desktop $(DESTDIR)$(PREFIX)/share/applications/andview.desktop
-	sed -i 's|^Exec=.*|Exec=$(PREFIX)/bin/andview %f|' $(DESTDIR)$(PREFIX)/share/applications/andview.desktop
-	for s in $(ICON_SIZES); do \
-		install -Dm644 data/icons/hicolor/$${s}x$${s}/apps/andview.png \
-			$(DESTDIR)$(PREFIX)/share/icons/hicolor/$${s}x$${s}/apps/andview.png; \
-	done
-	-[ -z "$(DESTDIR)" ] && gtk-update-icon-cache -q -t $(PREFIX)/share/icons/hicolor 2>/dev/null; true
+# what Explorer shows: icon and version
+build/andview.res.o: data/andview.rc data/andview.ico data/andview.manifest src/common.h | build
+	windres -I data -DVER_NUM=$(VER_NUM) '-DVER_STR=\"$(VERSION)\"' $< -O coff -o $@
 
-uninstall:
-	rm -f $(PREFIX)/bin/andview $(PREFIX)/share/applications/andview.desktop
-	for s in $(ICON_SIZES); do rm -f $(PREFIX)/share/icons/hicolor/$${s}x$${s}/apps/andview.png; done
+# dist/: portable zip and installer, with every library inside
+dist: andview.exe
+	packaging/build-windows.sh
 
 clean:
-	rm -rf build andview
+	rm -rf build andview.exe
 
-deb:
-	packaging/build-deb.sh
+bench: $(LIB)
+	$(CC) $(CFLAGS) -Isrc tests/bench.c $(LIB) -o build/bench.exe $(LDLIBS)
+	./build/bench.exe
 
-appimage:
-	packaging/build-appimage.sh
+check: $(LIB)
+	$(CC) $(CFLAGS) -Isrc tests/windows.c $(LIB) -o build/check.exe $(LDLIBS)
+	./build/check.exe
 
-bench: $(filter-out build/main.o build/resources.o,$(OBJ))
-	$(CC) $(CFLAGS) -Isrc tests/bench.c $(filter-out build/main.o build/resources.o,$(OBJ)) -o build/bench $(LDLIBS)
-	./build/bench
-
-.PHONY: install uninstall clean bench deb appimage
+.PHONY: dist clean bench check

@@ -2,11 +2,11 @@
  * for display and editing (LittleCMS, loaded at run time so building needs no lcms2 headers),
  * 16-bit and float TIFF/PNG files from their full-precision values. */
 #include "common.h"
-#include <dlfcn.h>
 #include <png.h>
 #include <stdio.h>
 #include <string.h>
 #include <tiffio.h>
+#include <glib/gstdio.h>
 
 /* ---------- LittleCMS, loaded at run time so building needs no lcms2 headers ---------- */
 
@@ -52,25 +52,25 @@ static struct {
 
 static gpointer lcms_init(gpointer unused)
 {
-    void *h = dlopen("liblcms2.so.2", RTLD_NOW | RTLD_LOCAL);
+    void *h = lib_open("liblcms2-2.dll");
     if (!h)
         return NULL;
-    lcms.open_mem = (FnOpenMem)dlsym(h, "cmsOpenProfileFromMem");
-    lcms.srgb = (FnSrgb)dlsym(h, "cmsCreate_sRGBProfile");
-    lcms.create = (FnCreateXf)dlsym(h, "cmsCreateTransform");
-    lcms.run = (FnDoXf)dlsym(h, "cmsDoTransform");
-    lcms.delete_xf = (FnFree)dlsym(h, "cmsDeleteTransform");
-    lcms.close = (FnClose)dlsym(h, "cmsCloseProfile");
-    lcms.save_mem = (FnSaveMem)dlsym(h, "cmsSaveProfileToMem");
-    lcms.set_version = (FnSetVersion)dlsym(h, "cmsSetProfileVersion");
-    lcms.xyz = (FnSrgb)dlsym(h, "cmsCreateXYZProfile");
-    lcms.create_rgb = (FnCreateRGB)dlsym(h, "cmsCreateRGBProfile");
-    lcms.param_curve = (FnParamCurve)dlsym(h, "cmsBuildParametricToneCurve");
-    lcms.free_curve = (FnFreeCurve)dlsym(h, "cmsFreeToneCurve");
-    lcms.mlu_alloc = (FnMLUalloc)dlsym(h, "cmsMLUalloc");
-    lcms.mlu_set = (FnMLUset)dlsym(h, "cmsMLUsetASCII");
-    lcms.mlu_free = (FnFree)dlsym(h, "cmsMLUfree");
-    lcms.write_tag = (FnWriteTag)dlsym(h, "cmsWriteTag");
+    lcms.open_mem = (FnOpenMem)lib_symbol(h, "cmsOpenProfileFromMem");
+    lcms.srgb = (FnSrgb)lib_symbol(h, "cmsCreate_sRGBProfile");
+    lcms.create = (FnCreateXf)lib_symbol(h, "cmsCreateTransform");
+    lcms.run = (FnDoXf)lib_symbol(h, "cmsDoTransform");
+    lcms.delete_xf = (FnFree)lib_symbol(h, "cmsDeleteTransform");
+    lcms.close = (FnClose)lib_symbol(h, "cmsCloseProfile");
+    lcms.save_mem = (FnSaveMem)lib_symbol(h, "cmsSaveProfileToMem");
+    lcms.set_version = (FnSetVersion)lib_symbol(h, "cmsSetProfileVersion");
+    lcms.xyz = (FnSrgb)lib_symbol(h, "cmsCreateXYZProfile");
+    lcms.create_rgb = (FnCreateRGB)lib_symbol(h, "cmsCreateRGBProfile");
+    lcms.param_curve = (FnParamCurve)lib_symbol(h, "cmsBuildParametricToneCurve");
+    lcms.free_curve = (FnFreeCurve)lib_symbol(h, "cmsFreeToneCurve");
+    lcms.mlu_alloc = (FnMLUalloc)lib_symbol(h, "cmsMLUalloc");
+    lcms.mlu_set = (FnMLUset)lib_symbol(h, "cmsMLUsetASCII");
+    lcms.mlu_free = (FnFree)lib_symbol(h, "cmsMLUfree");
+    lcms.write_tag = (FnWriteTag)lib_symbol(h, "cmsWriteTag");
     lcms.ok = lcms.open_mem && lcms.srgb && lcms.create && lcms.run && lcms.delete_xf && lcms.close && lcms.save_mem;
     if (lcms.ok) {   /* ICC v2: read by every program, old ones included */
         void *p = lcms.srgb();
@@ -139,10 +139,19 @@ static void put16(guint16 *dst, const double *src, int n)
     dst[0] = (guint16)r, dst[1] = (guint16)g, dst[2] = (guint16)b;
 }
 
+/* TIFFOpen() takes only names in the system code page */
+static TIFF *tiff_open(const char *path)
+{
+    gunichar2 *w = g_utf8_to_utf16(path, -1, NULL, NULL, NULL);
+    TIFF *t = w ? TIFFOpenW((const wchar_t *)w, "r") : NULL;
+    g_free(w);
+    return t;
+}
+
 static gboolean load_tiff16(HiDepth *im, const char *path)
 {
     TIFFSetWarningHandler(NULL);
-    TIFF *t = TIFFOpen(path, "r");
+    TIFF *t = tiff_open(path);
     if (!t)
         return FALSE;
     guint32 w = 0, h = 0;
@@ -216,7 +225,7 @@ static gboolean load_tiff16(HiDepth *im, const char *path)
 
 static gboolean load_png16(HiDepth *im, const char *path)
 {
-    FILE *f = fopen(path, "rb");
+    FILE *f = g_fopen(path, "rb");
     if (!f)
         return FALSE;
     png_structp p = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
@@ -508,7 +517,7 @@ GdkPixbuf *icc_to_srgb16(const guchar *icc, gsize len, const guint16 *v16, int w
 guchar *icc_from_file(const char *path, gsize *len)
 {
     *len = 0;
-    FILE *f = fopen(path, "rb");
+    FILE *f = g_fopen(path, "rb");
     if (!f)
         return NULL;
     guchar sig[8] = {0};
@@ -599,7 +608,7 @@ guchar *icc_from_file(const char *path, gsize *len)
         f = NULL;
         TIFFSetWarningHandler(NULL);
         TIFFSetErrorHandler(NULL);
-        TIFF *t = TIFFOpen(path, "r");
+        TIFF *t = tiff_open(path);
         guint32 l = 0;
         void *d = NULL;
         if (t && TIFFGetField(t, TIFFTAG_ICCPROFILE, &l, &d) && d && l) {

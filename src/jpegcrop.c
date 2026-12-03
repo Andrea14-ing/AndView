@@ -133,6 +133,10 @@ gboolean jpeg_lossless_crop(const char *src_path, const char *dst_path, int px, 
     jpeg_copy_critical_parameters(&src, &dst);
     dst.image_width = w;
     dst.image_height = h;
+#if JPEG_LIB_VERSION >= 70   /* the libjpeg of MSYS2: the size written comes from these */
+    dst.jpeg_width = w;
+    dst.jpeg_height = h;
+#endif
     dst.optimize_coding = TRUE;
     jpeg_stdio_dest(&dst, fout);
     jpeg_write_coefficients(&dst, dcoef);
@@ -157,7 +161,7 @@ out:
         g_set_error(err, G_FILE_ERROR, G_FILE_ERROR_IO, "Write error on %s", tmp);
         ok = FALSE;
     }
-    if (ok && g_rename(tmp, dst_path) != 0) {
+    if (ok && !file_replace(tmp, dst_path)) {
         g_set_error(err, G_FILE_ERROR, g_file_error_from_errno(errno), "Cannot write %s", dst_path);
         ok = FALSE;
     }

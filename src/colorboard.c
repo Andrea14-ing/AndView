@@ -393,7 +393,7 @@ static void draw_marker(cairo_t *cr, double cx, double cy, int n)
     cairo_stroke(cr);
     char t[16];
     g_snprintf(t, sizeof t, "%d", n);
-    cairo_select_font_face(cr, "monospace", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_select_font_face(cr, "Consolas", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, 10);
     cairo_move_to(cr, cx + r + 3, cy - r + 2);
     cairo_show_text(cr, t);
@@ -511,7 +511,7 @@ static gboolean on_gamut_draw(GtkWidget *w, cairo_t *cr, Board *bd)
             }
     }
     if (bd->disp) {   /* legend, right-aligned in the empty corner under the purple line */
-        cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
+        cairo_select_font_face(cr, "Segoe UI", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
         cairo_set_font_size(cr, 11);
         int n = bd->tri_srgb ? 1 : 2;
         double maxw = aw * 0.62 - 34, right = aw - 8, base = PY(0.02) - 16 * (n - 1);
@@ -977,7 +977,7 @@ static GtkWidget *mono_label(const char *text, gboolean dim)
     GtkWidget *l = gtk_label_new(text);
     gtk_label_set_xalign(GTK_LABEL(l), 0);
     PangoAttrList *at = pango_attr_list_new();
-    pango_attr_list_insert(at, pango_attr_family_new("monospace"));
+    pango_attr_list_insert(at, pango_attr_family_new("Consolas"));
     gtk_label_set_attributes(GTK_LABEL(l), at);
     pango_attr_list_unref(at);
     if (dim)

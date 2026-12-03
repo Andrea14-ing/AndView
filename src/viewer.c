@@ -516,7 +516,7 @@ static void viewer_load(Viewer *v)
     if (path) {
         Entry *e = is_video_file(path) ? NULL : cache_get(v->cache, path);
         if (is_video_file(path)) {
-            v->video = TRUE;   /* the still is made in a worker: a cold ffmpegthumbnailer run takes a moment */
+            v->video = TRUE;   /* the still is made in a worker: Windows takes a moment the first time */
             v->vcancel = g_cancellable_new();
             GTask *t = g_task_new(v->area, v->vcancel, still_ready, v);
             g_task_set_task_data(t, g_strdup(path), g_free);
@@ -595,7 +595,7 @@ static gboolean save_to(Viewer *v, const char *path, const SaveOpts *o)
     mark_clean(v);
     cache_drop(v->cache, path);
     GStatBuf st;
-    if (g_stat(path, &st) == 0 && !strcmp(path, cur_path(v)))
+    if (g_stat(path, &st) == 0 && path_same(path, cur_path(v)))
         v->fsize = st.st_size;
     browser_refresh_file(v->b, path);
     update_ui(v);
@@ -746,6 +746,12 @@ static void act_save_as(Viewer *v)
             g_free(path);
             continue;
         }
+        for (guint i = 0; i < v->files->len; i++)   /* typed in another case: the same file as in the list */
+            if (path_same(path, g_ptr_array_index(v->files, i))) {
+                g_free(path);
+                path = g_strdup(g_ptr_array_index(v->files, i));
+                break;
+            }
         SaveOpts o;
         save_opts_widget_get(opts, &o);
         save_opts_remember(&o);
@@ -782,7 +788,7 @@ static void act_delete(Viewer *v)
     if (!path)
         return;
     char *base = g_filename_display_basename(path);
-    gboolean go = confirm(vwin(v), "Move “%s” to the trash?", base);
+    gboolean go = confirm(vwin(v), "Move “%s” to the Recycle Bin?", base);
     g_free(base);
     if (!go)
         return;
@@ -995,8 +1001,10 @@ static void crop_done(GdkPixbuf *result, gpointer data)
 static void crop_saved(const char *path, gpointer data)
 {
     Viewer *v = data;
+    if (path_same(path, cur_path(v)))
+        path = cur_path(v);
     cache_drop(v->cache, path);
-    if (!strcmp(path, cur_path(v)))
+    if (path == cur_path(v))
         viewer_load(v);   /* the original was overwritten: show the new file */
     browser_refresh_file(v->b, path);
 }
@@ -1693,7 +1701,7 @@ static const VItem m_file[] = {
     {"Save _As…", GDK_KEY_s, GDK_CONTROL_MASK | GDK_SHIFT_MASK, act_save_as},
     {"-", 0, 0, NULL},
     {"_Copy to Clipboard", GDK_KEY_c, GDK_CONTROL_MASK, act_copy},
-    {"Move to _Trash", GDK_KEY_Delete, 0, act_delete},
+    {"Move to Recycle _Bin", GDK_KEY_Delete, 0, act_delete},
     {"_Metadata (EXIF, GPS, XMP)…", GDK_KEY_e, 0, act_metadata},
     {"-", 0, 0, NULL},
     {"Back to Bro_wser", GDK_KEY_w, GDK_CONTROL_MASK, act_close},

@@ -454,7 +454,7 @@ static void on_save(GtkButton *b, Crop *c)
     } else {
         GdkPixbuf *pb = cropped(c);
         ok = save_pixbuf(pb, dst, settings.jpeg_quality, c->path, &e);
-        if (ok && c->path && is_jpeg_name(c->path) && is_jpeg_name(dst) && strcmp(c->path, dst))
+        if (ok && c->path && is_jpeg_name(c->path) && is_jpeg_name(dst) && !path_same(c->path, dst))
             meta_copy_exif(c->path, dst, gdk_pixbuf_get_width(pb), gdk_pixbuf_get_height(pb));
         g_object_unref(pb);
     }

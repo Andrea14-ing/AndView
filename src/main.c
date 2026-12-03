@@ -1,12 +1,9 @@
 /* main.c - AndView entry point: andview [folder | image] */
 #include "common.h"
-#include <glib/gstdio.h>
 
 static const int icon_sizes[] = {16, 24, 32, 48, 64, 128, 256, 512};
 
-/* Every window gets the embedded icon in all its sizes. Docks and launchers look icons up by
- * name (Icon=andview) instead: when the program is not installed, the embedded icons are
- * copied once into the user's icon theme so that name resolves too. */
+/* Every window gets the embedded icon in all its sizes. */
 static void setup_icons(void)
 {
     GList *list = NULL;
@@ -19,69 +16,38 @@ static void setup_icons(void)
     }
     gtk_window_set_default_icon_list(list);
     g_list_free_full(list, g_object_unref);
-
-    if (gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), APP_ID))
-        return;
-    for (gsize i = 0; i < G_N_ELEMENTS(icon_sizes); i++) {
-        char *sz = g_strdup_printf("%dx%d", icon_sizes[i], icon_sizes[i]);
-        char *dir = g_build_filename(g_get_user_data_dir(), "icons", "hicolor", sz, "apps", NULL);
-        char *file = g_build_filename(dir, APP_ID ".png", NULL);
-        char *res = g_strdup_printf("/org/andview/icons/%d.png", icon_sizes[i]);
-        GBytes *data = g_resources_lookup_data(res, 0, NULL);
-        if (data && !g_file_test(file, G_FILE_TEST_EXISTS) && g_mkdir_with_parents(dir, 0755) == 0) {
-            gsize n;
-            const char *p = g_bytes_get_data(data, &n);
-            g_file_set_contents(file, p, n, NULL);
-        }
-        if (data)
-            g_bytes_unref(data);
-        g_free(sz), g_free(dir), g_free(file), g_free(res);
-    }
-}
-
-/* Single instance: the first launch owns APP_BUS_ID on the session bus; a later launch hands
- * its file or folder to it over D-Bus and quits. GtkApplication passes the launcher's startup
- * token along, so the window may come to the front. Without a session bus every launch runs
- * on its own, as before. */
-static Browser *main_browser;
-
-static void on_open(GApplication *app, GFile **files, int n, const char *hint, gpointer unused)
-{
-    char *p = n ? g_file_get_path(files[0]) : NULL;
-    browser_open_external(main_browser, p);
-    g_free(p);
-}
-
-static void on_activate(GApplication *app, gpointer unused)
-{
-    browser_open_external(main_browser, NULL);
 }
 
 int main(int argc, char **argv)
 {
+    /* argv is in the system code page and loses every other character: ask Windows for UTF-8 */
+    char **args = g_win32_get_command_line();
+    char *path = args[0] && args[1] && *args[1] ? path_absolute(args[1]) : NULL;
+    g_strfreev(args);
+
+    /* single instance: a running AndView opens the file or folder in its window */
+    if (instance_hand_over(path)) {
+        g_free(path);
+        return 0;
+    }
+
     gtk_init(&argc, &argv);
     g_set_application_name(APP_NAME);
-    GtkApplication *app = gtk_application_new(APP_BUS_ID, G_APPLICATION_HANDLES_OPEN);
-    if (g_application_register(G_APPLICATION(app), NULL, NULL) && g_application_get_is_remote(G_APPLICATION(app))) {
-        int st = g_application_run(G_APPLICATION(app), argc, argv);   /* sends open or activate */
-        g_object_unref(app);
-        return st;
-    }
+    setup_appearance();
     setup_icons();
     formats_init();
     settings_load();
 
-    char *dir = NULL, *file = NULL;
-    if (argc > 1) {
-        char *p = g_canonicalize_filename(argv[1], NULL);
-        if (g_file_test(p, G_FILE_TEST_IS_DIR)) {
-            dir = p;
-        } else if (g_file_test(p, G_FILE_TEST_IS_REGULAR)) {
-            file = p;
-            dir = g_path_get_dirname(p);
+    char *dir = NULL;
+    gboolean file = FALSE, missing = FALSE;
+    if (path) {
+        if (g_file_test(path, G_FILE_TEST_IS_DIR)) {
+            dir = g_strdup(path);
+        } else if (g_file_test(path, G_FILE_TEST_IS_REGULAR)) {
+            file = TRUE;
+            dir = g_path_get_dirname(path);
         } else {
-            g_printerr("%s: file or folder not found: %s\n", APP_NAME, argv[1]);
-            g_free(p);
+            missing = TRUE;
         }
     }
     if (!dir && settings.last_dir && g_file_test(settings.last_dir, G_FILE_TEST_IS_DIR))
@@ -93,14 +59,13 @@ int main(int argc, char **argv)
 
     Browser *b = browser_new(dir);
     if (file)
-        browser_open_file(b, file);
-    main_browser = b;
-    g_signal_connect(app, "open", G_CALLBACK(on_open), NULL);
-    g_signal_connect(app, "activate", G_CALLBACK(on_activate), NULL);
+        browser_open_file(b, path);
+    else if (missing)
+        browser_open_external(b, path);   /* says so in the status bar */
+    instance_listen(b);
     gtk_main();
-    g_object_unref(app);
 
-    g_free(file);
+    g_free(path);
     g_free(dir);
     return 0;
 }

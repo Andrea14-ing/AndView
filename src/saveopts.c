@@ -54,8 +54,8 @@ const char *save_type_for_path(const char *path)
         {"jpg", "jpeg"}, {"jpeg", "jpeg"}, {"jpe", "jpeg"}, {"png", "png"}, {"bmp", "bmp"},
         {"tif", "tiff"}, {"tiff", "tiff"}, {"ico", "ico"}, {"webp", "webp"}, {"avif", "avif"},
     };
-    const char *dot = strrchr(path, '.');
-    if (!dot || strchr(dot, '/'))
+    const char *dot = path_dot(path);
+    if (!dot)
         return NULL;
     for (gsize i = 0; i < G_N_ELEMENTS(map); i++)
         if (!g_ascii_strcasecmp(dot + 1, map[i][0]))
@@ -229,6 +229,14 @@ gboolean save_pixbuf_opts(GdkPixbuf *pb, const char *path, const char *type, con
         return FALSE;
     }
 
+    char *base = g_path_get_basename(path);
+    gboolean valid = file_name_valid(base);
+    g_free(base);
+    if (!valid) {
+        g_set_error(err, G_FILE_ERROR, G_FILE_ERROR_INVAL, "A file name cannot contain  \\ / : * ? \" < > |");
+        return FALSE;
+    }
+
     GdkPixbuf *src = g_object_ref(pb);
     if (!strcmp(type, "jpeg") && (gdk_pixbuf_get_has_alpha(pb) || gdk_pixbuf_get_bits_per_sample(pb) != 8)) {
         int w = gdk_pixbuf_get_width(pb), h = gdk_pixbuf_get_height(pb);
@@ -286,7 +294,7 @@ gboolean save_pixbuf_opts(GdkPixbuf *pb, const char *path, const char *type, con
                               gdk_pixbuf_get_has_alpha(src), err);
     }
 #undef OPT
-    if (ok && g_rename(tmp, path) != 0) {
+    if (ok && !file_replace(tmp, path)) {
         g_set_error(err, G_FILE_ERROR, g_file_error_from_errno(errno), "Cannot write %s: %s", path,
                     g_strerror(errno));
         ok = FALSE;

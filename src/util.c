@@ -1,8 +1,6 @@
 /* util.c - settings, supported formats, image load/save, message dialogs */
 #include "common.h"
-#include <errno.h>
 #include <string.h>
-#include <unistd.h>
 #include <glib/gstdio.h>
 
 Settings settings;
@@ -143,8 +141,8 @@ gboolean is_video_file(const char *name)
 {
     static const char *exts[] = {"mp4", "m4v", "mov", "3gp", "3g2", "avi", "mkv", "webm", "mts", "m2ts", "mpg",
                                  "mpeg", "wmv", "flv", "ogv", "vob", "mxf", "insv", "dv", NULL};
-    const char *dot = strrchr(name, '.');
-    if (!dot || strchr(dot, '/'))
+    const char *dot = path_dot(name);
+    if (!dot)
         return FALSE;
     for (int i = 0; exts[i]; i++)
         if (!g_ascii_strcasecmp(dot + 1, exts[i]))
@@ -154,66 +152,15 @@ gboolean is_video_file(const char *name)
 
 void play_external(GtkWindow *parent, const char *path)
 {
-    char *uri = g_filename_to_uri(path, NULL, NULL);
-    GError *e = NULL;
-    if (!uri || !gtk_show_uri_on_window(parent, uri, GDK_CURRENT_TIME, &e))
-        msg(parent, GTK_MESSAGE_ERROR, "Could not start a video player:\n%s", e ? e->message : path);
-    g_clear_error(&e);
-    g_free(uri);
+    if (!open_with_system(path))
+        msg(parent, GTK_MESSAGE_ERROR, "Could not start a video player:\n%s", path);
 }
 
-/* A still of the video, at most size pixels: from the shared freedesktop thumbnail cache
- * (filled by Dolphin and other file managers) when it is current, else made with
- * ffmpegthumbnailer if installed. NULL when neither works. Safe in worker threads. */
+/* A still of the video, at most size pixels: the one Explorer shows, made by Windows and kept
+ * in its thumbnail cache. NULL when Windows cannot read the format. Safe in worker threads. */
 GdkPixbuf *video_thumbnail(const char *path, int size)
 {
-    static const struct { const char *dir; int px; } cache[] = {
-        {"normal", 128}, {"large", 256}, {"x-large", 512}, {"xx-large", 1024},
-    };
-    GStatBuf st;
-    if (g_stat(path, &st) != 0)
-        return NULL;
-    char *uri = g_filename_to_uri(path, NULL, NULL);
-    char *md5 = uri ? g_compute_checksum_for_string(G_CHECKSUM_MD5, uri, -1) : NULL;
-    GdkPixbuf *pb = NULL;
-    for (gsize i = 0; md5 && !pb && i < G_N_ELEMENTS(cache); i++) {
-        if (cache[i].px < MIN(size, 1024))
-            continue;
-        char *name = g_strconcat(md5, ".png", NULL);
-        char *f = g_build_filename(g_get_user_cache_dir(), "thumbnails", cache[i].dir, name, NULL);
-        GdkPixbuf *t = gdk_pixbuf_new_from_file(f, NULL);
-        const char *mt = t ? gdk_pixbuf_get_option(t, "tEXt::Thumb::MTime") : NULL;
-        if (t && mt && g_ascii_strtoll(mt, NULL, 10) == (gint64)st.st_mtime)
-            pb = g_object_ref(t);
-        g_clear_object(&t);
-        g_free(f);
-        g_free(name);
-    }
-    g_free(md5);
-    g_free(uri);
-
-    static gsize checked;
-    static char *tool;
-    if (g_once_init_enter(&checked)) {
-        tool = g_find_program_in_path("ffmpegthumbnailer");
-        g_once_init_leave(&checked, 1);
-    }
-    if (!pb && tool) {
-        char *out = NULL;
-        int fd = g_file_open_tmp("andview-video-XXXXXX.png", &out, NULL);
-        if (fd >= 0) {
-            close(fd);
-            char sz[16];
-            g_snprintf(sz, sizeof sz, "%d", size);
-            char *argv[] = {tool, "-i", (char *)path, "-o", out, "-s", sz, "-q", "8", "-c", "png", NULL};
-            int status = 0;
-            if (g_spawn_sync(NULL, argv, NULL, G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL,
-                             NULL, NULL, &status, NULL) && g_spawn_check_wait_status(status, NULL))
-                pb = gdk_pixbuf_new_from_file(out, NULL);
-            g_unlink(out);
-            g_free(out);
-        }
-    }
+    GdkPixbuf *pb = shell_thumbnail(path, size);
     if (pb && (gdk_pixbuf_get_width(pb) > size || gdk_pixbuf_get_height(pb) > size)) {
         double k = MIN((double)size / gdk_pixbuf_get_width(pb), (double)size / gdk_pixbuf_get_height(pb));
         GdkPixbuf *r = gdk_pixbuf_scale_simple(pb, MAX(1, (int)(gdk_pixbuf_get_width(pb) * k)),
@@ -380,8 +327,8 @@ static void run_destroy(GtkWidget *w, RunInfo *ri)
     run_response(GTK_DIALOG(w), GTK_RESPONSE_NONE, ri);
 }
 
-/* Window managers such as KWin dim the parent of a modal dialog, which hides the very
- * effect being previewed. The dialog stays non-modal instead, sits in the bottom-right
+/* A modal dialog in the middle of the window would hide the very effect being previewed.
+ * The dialog stays non-modal instead, sits in the bottom-right
  * corner of the parent, and the parent's content is made insensitive while it runs.
  * The image underneath stays exactly where it is. */
 int dialog_run(GtkDialog *d)
@@ -421,19 +368,18 @@ int dialog_run(GtkDialog *d)
     return ri.resp;
 }
 
-/* Moves path to the trash. Where the filesystem has no trash (USB sticks, network
- * shares, /tmp) the user is asked, once per batch through *allow_delete (-1 = not asked
+/* Moves path to the Recycle Bin. Where there is none (USB sticks, network shares) the user is asked, once per batch through *allow_delete (-1 = not asked
  * yet, 0 = no, 1 = yes), whether to delete permanently instead. Returns FALSE with err
  * unset when the user declined. */
 gboolean trash_file(GtkWindow *parent, const char *path, int *allow_delete, GError **err)
 {
     GFile *f = g_file_new_for_path(path);
     GError *e = NULL;
-    gboolean ok = g_file_trash(f, NULL, &e);
+    gboolean ok = trash_path(path, &e);
     if (!ok && g_error_matches(e, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED)) {
         g_clear_error(&e);
         if (*allow_delete < 0)
-            *allow_delete = confirm(parent, "This location has no trash.\n\nDelete permanently? This cannot be undone.");
+            *allow_delete = confirm(parent, "This location has no Recycle Bin.\n\nDelete permanently? This cannot be undone.");
         if (*allow_delete == 1)
             ok = g_file_delete(f, NULL, &e);
     }
@@ -443,16 +389,25 @@ gboolean trash_file(GtkWindow *parent, const char *path, int *allow_delete, GErr
     return ok;
 }
 
+static gboolean on_about_link(GtkAboutDialog *d, const char *uri, gpointer unused)
+{
+    return open_with_system(uri);
+}
+
 /* Help > About, in the browser and in the viewer. */
 void about_dialog(GtkWindow *parent)
 {
     GdkPixbuf *logo = gdk_pixbuf_new_from_resource_at_scale(APP_ICON_RESOURCE, 128, 128, TRUE, NULL);
-    gtk_show_about_dialog(parent, "program-name", APP_NAME, "version", APP_VERSION,
-                          "comments", "Fast image browser, viewer and editor for Linux.", "logo", logo,
+    GtkWidget *d = g_object_new(GTK_TYPE_ABOUT_DIALOG, "program-name", APP_NAME, "version", APP_VERSION,
+                          "comments", "Fast image browser, viewer and editor for Windows.", "logo", logo,
                           "copyright", "© 2026 Andrea Ancillao",
                           "website", "https://github.com/Andrea14-ing/AndView",
                           "website-label", "github.com/Andrea14-ing/AndView",
-                          "license-type", GTK_LICENSE_GPL_3_0, NULL);
+                          "license-type", GTK_LICENSE_GPL_3_0,
+                                "transient-for", parent, "modal", TRUE, NULL);
+    g_signal_connect(d, "activate-link", G_CALLBACK(on_about_link), NULL);
+    gtk_dialog_run(GTK_DIALOG(d));
+    gtk_widget_destroy(d);
     if (logo)
         g_object_unref(logo);
 }

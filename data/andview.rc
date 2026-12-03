@@ -1,0 +1,31 @@
+/* andview.rc - icon, version details and manifest of andview.exe; VER_* come from the Makefile */
+#include <winver.h>
+
+1 ICON "andview.ico"
+1 24 "andview.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VER_NUM
+PRODUCTVERSION VER_NUM
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Andrea Ancillao"
+            VALUE "FileDescription", "AndView"
+            VALUE "FileVersion", VER_STR
+            VALUE "InternalName", "andview"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Andrea Ancillao. GNU GPL version 3 or later."
+            VALUE "OriginalFilename", "andview.exe"
+            VALUE "ProductName", "AndView"
+            VALUE "ProductVersion", VER_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

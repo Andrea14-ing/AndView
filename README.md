@@ -2,7 +2,7 @@
 
 # AndView
 
-A fast image browser, viewer and editor for Linux, written in C with GTK 3.
+A fast image browser, viewer and editor for Windows, written in C with GTK 3.
 
 AndView opens a folder of photos, moves through them without waiting simply by scrolling the mouse, and has the tools to
 adjust, retouch, measure and convert them in the same window. Embedded color profiles are
@@ -12,18 +12,21 @@ respected when an image is shown and when it is saved.
 
 ## Download
 
-Version 1.5, for 64-bit PCs (x86_64):
+Version 1.5, for 64-bit Windows 10 and 11:
 
-| Package | For |
+| File | For |
 |---|---|
-| [**Debian package (.deb)**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/andview_1.5_amd64.deb) | Debian 13 and LMDE 7: `sudo apt install ./andview_1.5_amd64.deb` |
-| [**AppImage**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-x86_64.AppImage) | Other distributions (Ubuntu and Linux Mint included) with glibc 2.38 or newer, GTK 3 and FUSE. Nothing to install: `chmod +x AndView-1.5-x86_64.AppImage`, then run it |
+| [**Installer**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-setup.exe) | Installs for the current user, without administrator rights, with a Start menu entry and an uninstaller. AndView appears under **Open with** for images, and does not change your default programs |
+| [**Portable zip**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-portable.zip) | Nothing to install: unzip it anywhere and run `andview.exe` |
+
+The files are not digitally signed, so Windows SmartScreen may warn the first time: choose
+**More info**, then **Run anyway**.
 
 All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/releases).
 
 ## Main functions
 
-- **Browse**: thumbnails, folder tree, preview, sorting, renaming, moving and trash. Videos are listed too, and open in the system player.
+- **Browse**: thumbnails, folder tree, preview, sorting, renaming, moving and Recycle Bin. Videos are listed too, and open in the system player.
 - **View**: instant switching between photos, zoom, full screen, slideshow, histogram and EXIF overlay, side-by-side comparison of up to 4 images.
 - **Adjust**: shadows and highlights, curves, levels, colors, sharpening, clarity and noise reduction, with live preview and undo.
 - **Crop and straighten**: lossless crop for unedited JPEGs, straightening by drawing a line along the horizon.
@@ -33,7 +36,7 @@ All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/
 - **Measure**: real distances on the image, from the sensor size or a known length, with CSV export.
 - **Batch**: convert, resize and rename the selected images, using the date taken if you like.
 - **Metadata**: view and edit EXIF, see GPS and XMP data, remove metadata from JPEGs without recompressing.
-- **Formats**: saves JPEG, PNG, TIFF, WebP, BMP and ICO. Opens everything the installed gdk-pixbuf loaders support.
+- **Formats**: saves JPEG, PNG, TIFF, WebP, BMP and ICO. Opens these and GIF, SVG, AVIF, HEIF (HEIC) and more: everything needed is included.
 
 The [manual](docs/MANUAL.md) describes each function in detail.
 
@@ -52,29 +55,25 @@ The [manual](docs/MANUAL.md) describes each function in detail.
 
 ## Build from source
 
-On Debian, Ubuntu and derivatives, install the dependencies and compile:
+Install [MSYS2](https://www.msys2.org), open its **MSYS2 UCRT64** shell, then install the
+dependencies and compile:
 
 ```bash
-sudo apt install build-essential libgtk-3-dev libexif-dev libtiff-dev libpng-dev libjpeg-dev git
+pacman -S --needed git make mingw-w64-ucrt-x86_64-{gcc,pkgconf,gtk3,libexif,libtiff,libpng,libjpeg-turbo,lcms2,webp-pixbuf-loader,libheif,adwaita-icon-theme,nsis}
 git clone https://github.com/Andrea14-ing/AndView.git
 cd AndView
 make
-./andview [folder | image]
+./andview.exe [folder | image]
 ```
 
-Then choose how to install it:
+The program built this way needs the MSYS2 libraries, so it runs from that shell. To get one
+that runs on any PC:
 
 | Command | Result |
 |---|---|
-| `make install` | installs for the current user, in `~/.local` |
-| `make deb` | builds a Debian package in `dist/`, to install with `sudo apt install ./dist/andview_*_amd64.deb` |
-| `make appimage` | builds a single file in `dist/` that runs without installing (needs glibc 2.38 or newer) |
-
-Optional packages:
-
-- `liblcms2-2`: color management (without it, profiles are ignored)
-- `webp-pixbuf-loader` and `heif-gdk-pixbuf`: WebP and HEIF images
-- `ffmpegthumbnailer`: video thumbnails
+| `make dist` | builds the installer and the portable zip in `dist/`, with every library inside |
+| `make check` | tests what is specific to Windows: file names, formats, color profiles, Recycle Bin |
+| `make bench` | measures the image algorithms |
 
 ## Main shortcuts
 
