@@ -116,9 +116,10 @@ static void on_vpage_destroy(GtkWidget *w, Browser *b)
 {
     gboolean shown = browser_viewer_mode(b);
     b->vpage = NULL;
-    if (b->viewer_btn)
-        gtk_widget_set_sensitive(GTK_WIDGET(b->viewer_btn), FALSE);
-    if (shown && !gtk_widget_in_destruction(b->win))
+    if (gtk_widget_in_destruction(b->win))   /* closing: the browser page and its buttons are already gone */
+        return;
+    gtk_widget_set_sensitive(GTK_WIDGET(b->viewer_btn), FALSE);
+    if (shown)
         browser_set_mode(b, FALSE, NULL);
 }
 
@@ -1336,6 +1337,9 @@ static gboolean on_win_delete(GtkWidget *w, GdkEvent *e, Browser *b)
 static void on_destroy(GtkWidget *w, Browser *b)
 {
     settings_save();
+    /* thumbnails still being made must not reach the widgets */
+    g_atomic_int_inc(&b->gen);
+    g_clear_pointer(&b->preview_path, g_free);
     gtk_main_quit();
 }
 
