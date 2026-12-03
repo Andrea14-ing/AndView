@@ -33,7 +33,7 @@ build/resources.o: build/resources.c
 build/andview.res.o: data/andview.rc data/andview.ico data/andview.manifest src/common.h | build
 	windres -I data -DVER_NUM=$(VER_NUM) '-DVER_STR=\"$(VERSION)\"' $< -O coff -o $@
 
-# dist/: portable zip and installer, with every library inside
+# dist/: the installer, with every library inside
 dist: andview.exe
 	packaging/build-windows.sh
 

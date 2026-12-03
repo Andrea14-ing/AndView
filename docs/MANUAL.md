@@ -7,7 +7,7 @@ The details behind the [README](../README.md): every function, how it works and 
 - [Image processing](#image-processing)
 - [Known limits](#known-limits)
 - [Tests](#tests)
-- [Windows packages](#windows-packages)
+- [Windows installer](#windows-installer)
 
 ## Single instance
 
@@ -239,18 +239,16 @@ crop, saving over a file in use, sort order, forbidden names and the Recycle Bin
 test image there). `build/check.exe <video>` also tries a video thumbnail. `make bench` measures the
 image algorithms.
 
-## Windows packages
+## Windows installer
 
-`make dist` builds both files in `dist/`. They carry the same program with GTK 3, the image
+`make dist` builds the installer in `dist/`. It carries the program with GTK 3, the image
 loaders, LittleCMS, the icons and, in the `licenses` folder, the license of every library with the link to
 its source code. The build needs an Internet connection to check those links, and stops if a
 license or a source is missing.
 
-- **Installer**: installs in `%LOCALAPPDATA%\Programs\AndView` for the current user, without
-  administrator rights. It adds AndView to the **Open with** menu of images; the desktop shortcut
-  is optional. Uninstall it from Windows Settings, under Apps. `/S` installs silently, `/D=folder`
-  (last, without quotes) chooses the folder.
-- **Portable zip**: runs from any folder. Settings are kept in
-  `%LOCALAPPDATA%\andview\settings.ini` here too, shared with the installed program.
+It installs in `%LOCALAPPDATA%\Programs\AndView` for the current user, without
+administrator rights. It adds AndView to the **Open with** menu of images; the desktop shortcut
+is optional. Uninstall it from Windows Settings, under Apps. `/S` installs silently, `/D=folder`
+(last, without quotes) chooses the folder.
 
 What is specific to Windows in the code is in `src/win32.c`.

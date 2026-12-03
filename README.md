@@ -17,9 +17,8 @@ Version 1.5, for 64-bit Windows 10 and 11:
 | File | For |
 |---|---|
 | [**Installer**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-setup.exe) | Installs for the current user, without administrator rights, with a Start menu entry and an uninstaller. AndView appears under **Open with** for images, and does not change your default programs |
-| [**Portable zip**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-portable.zip) | Nothing to install: unzip it anywhere and run `andview.exe` |
 
-The files are not digitally signed, so Windows SmartScreen may warn the first time: choose
+The installer is not digitally signed, so Windows SmartScreen may warn the first time: choose
 **More info**, then **Run anyway**.
 
 All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/releases).
@@ -73,7 +72,7 @@ that runs on any PC:
 
 | Command | Result |
 |---|---|
-| `make dist` | builds the installer and the portable zip in `dist/`, with every library inside |
+| `make dist` | builds the installer in `dist/`, with every library inside |
 | `make check` | tests what is specific to Windows: file names, formats, color profiles, Recycle Bin |
 | `make bench` | measures the image algorithms |
 
@@ -106,7 +105,7 @@ License, or (at your option) any later version. It is distributed in the hope th
 useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
 FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
 
-The packages carry other free libraries, with their licenses and the links to their source code
+The installer carries other free libraries, with their licenses and the links to their source code
 in the `licenses` folder, next to `andview.exe`.
 
 The photos in the screenshots are by other authors and have their own licenses: see the

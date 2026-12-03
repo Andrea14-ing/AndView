@@ -1,7 +1,6 @@
 #!/bin/bash
-# build-windows.sh - builds the two files to publish, in dist/:
+# build-windows.sh - builds the file to publish, in dist/:
 #   AndView-<version>-windows-x64-setup.exe      installer (NSIS, no administrator rights)
-#   AndView-<version>-windows-x64-portable.zip   the same program, to unzip and run
 # Everything the program needs (GTK 3, image loaders, icons) travels inside, so nothing has to be
 # installed on the PC where it runs.
 #
@@ -113,12 +112,8 @@ for p in $(sort -u build/packages.txt); do
     pacman -Qi "$p" | awk -F' : ' -v n="$n" -v s="$src" '/^Version/ {v=$2} /^URL/ {u=$2} /^Licenses/ {l=$2} END {printf "%s %s\n    license: %s\n    website: %s\n    source:  %s\n", n, v, l, u, s}'
 done >> "$STAGE/licenses/LIBRARIES.txt"
 
-step "Portable zip"
-rm -f "dist/$NAME-portable.zip" "dist/$NAME-setup.exe"
-# Windows' own tar writes zip files too
-(cd build/stage && "$(cygpath -S)/tar.exe" -a -c -f "../../dist/$NAME-portable.zip" AndView)
-
 step "Installer"
+rm -f "dist/$NAME-setup.exe"
 makensis -V2 -DVERSION="$VERSION" -DSTAGE="$(cygpath -aw "$STAGE")" -DROOT="$(cygpath -aw .)" \
     -DOUT="$(cygpath -aw "dist/$NAME-setup.exe")" packaging/installer.nsi
 
