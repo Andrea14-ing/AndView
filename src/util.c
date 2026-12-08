@@ -41,6 +41,7 @@ void settings_load(void)
     settings.thumb_size = 160;
     settings.slide_interval = 3;
     settings.jpeg_quality = 90;
+    settings.batch_keep_quality = TRUE;
     settings.preload = 3;
     settings.cache_mb = 1024;
     save_opts_defaults(&settings.save);
@@ -59,6 +60,7 @@ void settings_load(void)
         settings.thumb_size = key_int(k, "thumb_size", 160, 64, 400);
         settings.slide_interval = key_int(k, "slide_interval", 3, 1, 60);
         settings.jpeg_quality = key_int(k, "jpeg_quality", 90, 1, 100);
+        settings.batch_keep_quality = key_int(k, "batch_keep_jpeg_quality", 1, 0, 1);
         settings.preload = key_int(k, "preload", 3, 0, 10);
         settings.cache_mb = key_int(k, "cache_mb", 1024, 128, 16384);
         SaveOpts *o = &settings.save;
@@ -91,6 +93,7 @@ void settings_save(void)
     g_key_file_set_integer(k, "main", "thumb_size", settings.thumb_size);
     g_key_file_set_integer(k, "main", "slide_interval", settings.slide_interval);
     g_key_file_set_integer(k, "main", "jpeg_quality", settings.jpeg_quality);
+    g_key_file_set_integer(k, "main", "batch_keep_jpeg_quality", settings.batch_keep_quality);
     g_key_file_set_integer(k, "main", "preload", settings.preload);
     g_key_file_set_integer(k, "main", "cache_mb", settings.cache_mb);
     const SaveOpts *o = &settings.save;

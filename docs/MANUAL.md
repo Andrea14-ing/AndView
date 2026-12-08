@@ -155,7 +155,7 @@ closes. Without a D-Bus session bus every launch runs on its own.
   JPEG encoding details. Edit title, artist, copyright, date taken, camera, comment without
   recompressing. Lossless removal of EXIF/GPS/XMP/IPTC from JPEGs (single or batch).
   EXIF is preserved when saving edited JPEGs and in batch conversion.
-  Every saved or converted file records **AndView 1.5** as the processing software (EXIF
+  Every saved or converted file records **AndView 1.6** as the processing software (EXIF
   `Software` tag for JPEG, also on lossless crops; `Software` text chunk for PNG).
 - **Color Analysis board** (A), the integrated
   Color Inspector AA: hover to read the color under a circular sampling area (radius 0–50 px,
@@ -180,6 +180,12 @@ closes. Without a D-Bus session bus every launch runs on its own.
   identical pixels); PNG compression level 0–9; TIFF compression (none,
   LZW, Deflate, PackBits, JPEG); WebP quality and content preset. The choices are remembered
   and also used by Ctrl+S.
+- **JPEG quality of the original**: a JPEG is saved by default at the quality it already has,
+  estimated from its quantization tables (the IJG quality whose standard tables are closest; for
+  cameras and programs with their own tables, the nearest equivalent). Ctrl+S uses it; Save As
+  starts its Quality slider from it (the tooltip tells the value), and that value is not stored as
+  the preference. The crop board and the browser's Rotate and save do the same. Images that are
+  not JPEG use the quality preference.
 - **Batch convert / resize** (Ctrl+B) and **batch rename** (Ctrl+M) work on the **selected**
   images only (Tools menu, browser toolbar and right-click menu; in the viewer they
   take the browser selection, or the image shown). Batch convert has the same format options as
@@ -191,6 +197,8 @@ closes. Without a D-Bus session bus every launch runs on its own.
     7680 8K) or typed. With **Keep aspect ratio** only the long side counts; without it every
     image becomes exactly long × short side, portrait images staying portrait. Smaller images
     are not enlarged unless asked.
+  - **JPEG images keep their own quality** (on by default, remembered): each JPEG is converted at
+    its own quality, the Quality slider is used for the other images.
 
   Name patterns:
 
@@ -256,7 +264,8 @@ included, read by the Color Analysis board against values computed from each pro
 gamut triangle at each profile's primaries),
 `retouch` (panel width, sharpen strength and colors, no pile-up within a stroke, noise reduction, film
 grain: amount, monochrome and color, size; undo), `single` (a second launch hands its image, folder or relative
-path over to the running window and quits; over an open board the image waits for it to close).
+path over to the running window and quits; over an open board the image waits for it to close),
+`quality` (a JPEG keeps its own quality on Save, Save As and Batch Convert; other images use the preference).
 The suites stop only the AndView copies they started on the test display, never your own, and run
 on a private D-Bus session bus (`testbus.py`), so a test launch never hands its file to your AndView. They need Xephyr, python3-xlib, Pillow, ImageMagick and GStreamer.
 

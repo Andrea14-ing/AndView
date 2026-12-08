@@ -12,12 +12,12 @@ respected when an image is shown and when it is saved.
 
 ## Download
 
-Version 1.5, for 64-bit PCs (x86_64):
+For 64-bit PCs (x86_64): version 1.6 for Linux, 1.5 for Windows.
 
 | System | Package | For |
 |---|---|---|
-| Linux | [**Debian package (.deb)**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/andview_1.5_amd64.deb) | Debian 13 and LMDE 7: `sudo apt install ./andview_1.5_amd64.deb` |
-| Linux | [**AppImage**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-x86_64.AppImage) | Other distributions (Ubuntu and Linux Mint included) with glibc 2.38 or newer, GTK 3 and FUSE. Nothing to install: `chmod +x AndView-1.5-x86_64.AppImage`, then run it |
+| Linux | [**Debian package (.deb)**](https://github.com/Andrea14-ing/AndView/releases/download/v1.6/andview_1.6_amd64.deb) | Debian 13 and LMDE 7: `sudo apt install ./andview_1.6_amd64.deb` |
+| Linux | [**AppImage**](https://github.com/Andrea14-ing/AndView/releases/download/v1.6/AndView-1.6-x86_64.AppImage) | Other distributions (Ubuntu and Linux Mint included) with glibc 2.38 or newer, GTK 3 and FUSE. Nothing to install: `chmod +x AndView-1.6-x86_64.AppImage`, then run it |
 | Windows | [**Installer**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-setup.exe) | Windows 10 and 11. Installs for the current user, without administrator rights |
 
 The Windows installer is not digitally signed, so SmartScreen may warn the first time: choose
@@ -114,7 +114,7 @@ useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTA
 FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
 
 The AppImage carries other free libraries, with their licenses and the links to their source
-code in `usr/share/doc/andview/licenses` (`./AndView-1.5-x86_64.AppImage --appimage-extract`
+code in `usr/share/doc/andview/licenses` (`./AndView-1.6-x86_64.AppImage --appimage-extract`
 unpacks it).
 
 The photos in the screenshots are by other authors and have their own licenses: see the

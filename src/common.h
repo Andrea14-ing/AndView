@@ -7,7 +7,7 @@
 #define APP_NAME "AndView"
 #define APP_ID "andview"
 #define APP_BUS_ID "org.andview.AndView"   /* single instance: a second launch hands its file over */
-#define APP_VERSION "1.5"
+#define APP_VERSION "1.6"
 #define APP_ICON_RESOURCE "/org/andview/andview.png"   /* embedded, see data/andview.gresource.xml */
 #define APP_SOFTWARE APP_NAME " " APP_VERSION   /* written as the processing software */
 
@@ -47,6 +47,9 @@ gboolean save_pixbuf_opts(GdkPixbuf *pb, const char *path, const char *type, con
 GtkWidget *save_opts_widget(const char *type, GCallback on_format, gpointer data);
 const SaveFormat *save_opts_widget_format(GtkWidget *w);
 void save_opts_widget_get(GtkWidget *w, SaveOpts *o);
+void save_opts_widget_set_quality(GtkWidget *w, int quality, const char *note);   /* JPEG slider */
+int jpeg_file_quality(const char *path);   /* estimated from the file's tables, 0 if not a JPEG */
+int jpeg_quality_for(const char *src);     /* the source's quality if it is a JPEG, else the preference */
 char *save_path_with_ext(const char *path, const SaveFormat *f);   /* swaps a known image extension */
 
 /* util.c: settings, formats, load/save, dialogs */
@@ -54,7 +57,8 @@ typedef struct {
     char *last_dir;
     int thumb_size;
     int slide_interval;   /* seconds */
-    int jpeg_quality;
+    int jpeg_quality;     /* for sources that are not JPEG: a JPEG keeps its own quality */
+    gboolean batch_keep_quality;   /* Batch Convert: JPEG sources keep their own quality */
     int preload;          /* images decoded ahead in the viewer */
     int cache_mb;         /* memory budget of the viewer image cache */
     SaveOpts save;        /* encoder options except JPEG quality */

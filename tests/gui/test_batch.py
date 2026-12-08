@@ -72,7 +72,7 @@ shot(C, '880x130+0+0', 'batch_dest.png')
 
 # resize: 1280 px from the list (two steps up from Full HD), keep aspect on
 key(C, 'r', 'Alt_L'); time.sleep(0.3)
-wheel(cx + 270, cy + 283, True, 2); time.sleep(0.4)
+wheel(cx + 270, cy + 312, True, 2); time.sleep(0.4)
 shot(C, '880x400+0+230', 'batch_size.png')
 run(C)
 out = os.path.join(D, 'web', 'small')
@@ -88,7 +88,7 @@ key(C, 'c', 'Alt_L'); gone('Batch Convert –'); time.sleep(0.5)
 C = open_dialog(); cx, cy, cw, ch = geom(C)
 check('dialog remembers resize and subfolder', C is not None)
 click(cx + 500, cy + 58); key(C, 'a', 'Control_L'); typetext(C, 'web'); time.sleep(0.3)
-click(cx + 50, cy + 353); time.sleep(0.4)   # keep aspect ratio off
+click(cx + 50, cy + 382); time.sleep(0.4)   # keep aspect ratio off
 shot(C, '880x400+0+230', 'batch_exact.png')
 run(C)
 got = sizes(os.path.join(D, 'web'))

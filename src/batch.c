@@ -165,7 +165,7 @@ static GtkWidget *preset_combo(GtkWidget *pattern, const char *first)
 /* ---------- batch convert ---------- */
 
 typedef struct {
-    GtkWidget *dlg, *opts, *pattern, *text, *start, *overwrite, *keep_exif;
+    GtkWidget *dlg, *opts, *pattern, *text, *start, *overwrite, *keep_exif, *keep_q;
     GtkWidget *resize, *size, *lng, *shrt, *keep_aspect, *no_enlarge, *size_box;
     GtkWidget *dest[3], *sub, *other, *dest_path;
     char *srcdir;
@@ -277,7 +277,13 @@ static gboolean batch_step(gpointer data)
         }
     }
     char *bname = g_path_get_basename(src);
-    if (pb && save_pixbuf_opts(pb, dst, of->type, &bt->so, src, &e)) {
+    SaveOpts so = bt->so;
+    if (!strcmp(of->type, "jpeg") && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(bt->keep_q))) {
+        int q = jpeg_file_quality(src);   /* 0 for sources that are not JPEG: the slider's value */
+        if (q)
+            so.quality = q;
+    }
+    if (pb && save_pixbuf_opts(pb, dst, of->type, &so, src, &e)) {
         if (!strcmp(of->type, "jpeg") && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(bt->keep_exif)) &&
             strcmp(src, dst))
             meta_copy_exif(src, dst, gdk_pixbuf_get_width(pb), gdk_pixbuf_get_height(pb));
@@ -325,6 +331,8 @@ static void on_batch_response(GtkDialog *d, int resp, Batch *bt)
         }
         save_opts_widget_get(bt->opts, &bt->so);
         save_opts_remember(&bt->so);
+        settings.batch_keep_quality = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(bt->keep_q));
+        settings_save();
         bt->of = save_opts_widget_format(bt->opts);
         g_free(bt->pat);
         g_free(bt->txt);
@@ -572,6 +580,7 @@ static void on_out_format(GtkWidget *opts, gpointer data)
 {
     Batch *bt = data;
     gtk_widget_set_sensitive(bt->keep_exif, !strcmp(save_opts_widget_format(opts)->type, "jpeg"));
+    gtk_widget_set_sensitive(bt->keep_q, !strcmp(save_opts_widget_format(opts)->type, "jpeg"));
 }
 
 void batch_convert_dialog(GtkWindow *parent, GPtrArray *files, Browser *b)
@@ -608,8 +617,13 @@ void batch_convert_dialog(GtkWindow *parent, GPtrArray *files, Browser *b)
 
     bt->keep_exif = gtk_check_button_new_with_label("Keep EXIF metadata (JPEG output)");
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(bt->keep_exif), TRUE);
+    bt->keep_q = gtk_check_button_new_with_label("JPEG images keep their own quality");
+    gtk_widget_set_tooltip_text(bt->keep_q, "Each JPEG is saved at the quality it already has; "
+                                            "the Quality slider is used for the other images");
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(bt->keep_q), settings.batch_keep_quality);
     bt->opts = save_opts_widget("jpeg", G_CALLBACK(on_out_format), bt);
     gtk_grid_attach(GTK_GRID(g), bt->opts, 0, r++, 2, 1);
+    gtk_grid_attach(GTK_GRID(g), bt->keep_q, 0, r++, 2, 1);
     gtk_grid_attach(GTK_GRID(g), bt->keep_exif, 0, r++, 2, 1);
 
     bt->resize = gtk_check_button_new_with_mnemonic("_Resize");

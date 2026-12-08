@@ -609,7 +609,12 @@ static gboolean do_save(Viewer *v, gboolean ask)
     char *base = g_filename_display_basename(cur_path(v));
     gboolean go = !ask || confirm(vwin(v), "Overwrite the original file “%s”?", base);
     g_free(base);
-    return go && save_to(v, cur_path(v), NULL);
+    if (!go)
+        return FALSE;
+    SaveOpts o;   /* the preferences, with the file's own JPEG quality */
+    save_opts_current(&o);
+    o.quality = jpeg_quality_for(cur_path(v));
+    return save_to(v, cur_path(v), &o);
 }
 
 /* Returns FALSE if the user cancelled. */
@@ -724,6 +729,12 @@ static void act_save_as(Viewer *v)
     const char *t = save_type_for_path(cur_path(v));
     GtkWidget *opts = save_opts_widget(save_format_for_type(t) ? t : "jpeg", G_CALLBACK(on_save_format), fc);
     gtk_widget_set_margin_top(opts, 6);
+    int src_q = !g_strcmp0(t, "jpeg") ? jpeg_file_quality(cur_path(v)) : 0;
+    if (src_q) {
+        char *note = g_strdup_printf("The original file was saved at quality %d", src_q);
+        save_opts_widget_set_quality(opts, src_q, note);
+        g_free(note);
+    }
     gtk_file_chooser_set_extra_widget(fc, opts);
     on_save_format(opts, fc);   /* an unwritable source format gets the chosen extension */
 
@@ -748,7 +759,10 @@ static void act_save_as(Viewer *v)
         }
         SaveOpts o;
         save_opts_widget_get(opts, &o);
-        save_opts_remember(&o);
+        SaveOpts keep = o;   /* the source's own quality is not a preference */
+        if (src_q && o.quality == src_q)
+            keep.quality = settings.jpeg_quality;
+        save_opts_remember(&keep);
         gtk_widget_hide(d);
         if (save_to(v, path, &o) && strcmp(path, cur_path(v))) {
             guint i;

@@ -786,8 +786,8 @@ static void rotate_files(Browser *b, GdkPixbufRotation r)
 {
     GPtrArray *s = images_only(selected(b, FALSE));
     if (s->len && confirm(bwin(b), "Rotate and save %u images?\n"
-                                   "JPEG files are recompressed at quality %d; their EXIF data is kept.",
-                          s->len, settings.jpeg_quality)) {
+                                   "JPEG files are recompressed at their own quality; their EXIF data is kept.",
+                          s->len)) {
         int fail = 0;
         for (guint i = 0; i < s->len; i++) {
             const char *p = g_ptr_array_index(s, i);
@@ -796,7 +796,7 @@ static void rotate_files(Browser *b, GdkPixbufRotation r)
             char *backup = g_strconcat(p, ".avexif", NULL);
             GFile *a = g_file_new_for_path(p), *bk = g_file_new_for_path(backup);
             gboolean have_backup = rot && g_file_copy(a, bk, G_FILE_COPY_OVERWRITE, NULL, NULL, NULL, NULL);
-            if (!rot || !save_pixbuf(rot, p, settings.jpeg_quality, p, NULL)) {
+            if (!rot || !save_pixbuf(rot, p, jpeg_quality_for(p), p, NULL)) {
                 fail++;
             } else {
                 if (have_backup)
