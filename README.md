@@ -12,20 +12,20 @@ respected when an image is shown and when it is saved.
 
 ## Download
 
-For 64-bit PCs (x86_64): version 1.6 for Linux, 1.5 for Windows.
+For 64-bit PCs (x86_64): version 1.6, for Linux and Windows.
 
 | System | Package | For |
 |---|---|---|
 | Linux | [**Debian package (.deb)**](https://github.com/Andrea14-ing/AndView/releases/download/v1.6/andview_1.6_amd64.deb) | Debian 13 and LMDE 7: `sudo apt install ./andview_1.6_amd64.deb` |
 | Linux | [**AppImage**](https://github.com/Andrea14-ing/AndView/releases/download/v1.6/AndView-1.6-x86_64.AppImage) | Other distributions (Ubuntu and Linux Mint included) with glibc 2.38 or newer, GTK 3 and FUSE. Nothing to install: `chmod +x AndView-1.6-x86_64.AppImage`, then run it |
-| Windows | [**Installer**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-setup.exe) | Windows 10 and 11. Installs for the current user, without administrator rights |
+| Windows | [**Installer**](https://github.com/Andrea14-ing/AndView/releases/download/v1.6/AndView-1.6-windows-x64-setup.exe) | Windows 10 and 11. Installs for the current user, without administrator rights |
 
 The Windows installer is not digitally signed, so SmartScreen may warn the first time: choose
 **More info**, then **Run anyway**.
 
 The source code of the Windows version is in the
-[`windows` branch](https://github.com/Andrea14-ing/AndView/tree/windows). The Windows version stays
-at 1.5 and does not get regular updates. It does not open HEIC photos.
+[`windows` branch](https://github.com/Andrea14-ing/AndView/tree/windows). The Windows version
+does not get regular updates, and it does not open HEIC photos.
 
 All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/releases).
 
