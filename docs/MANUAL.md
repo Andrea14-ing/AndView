@@ -118,6 +118,20 @@ closes. Without a D-Bus session bus every launch runs on its own.
   - Numbered measurements in a table (length, Δx, Δy, pixels, angle) in µm, mm, cm, m or
     inches; **Copy** (tab separated) or **Save CSV**; **Draw on Image** writes them into the
     image (undoable). The scale settings are remembered.
+- **QR Code board** (Q; Tools menu in the viewer and the browser): drag a rectangle around a QR
+  code and it is read when the button is released (drag inside the rectangle to move it; a
+  Shift+drag selection in the viewer is read as soon as the board opens). **Whole Image** looks
+  everywhere; several codes are read together and outlined in green. Small, turned and
+  light-on-dark codes are read too (the rectangle is also tried enlarged and inverted).
+  - A **link** (http, https, ftp, or an address starting with www.) is never opened by itself: a
+    question shows the web site and the whole address, with **Cancel** as the default; **Open
+    Link…** asks again. Other schemes, such as `javascript:`, are shown as text.
+  - Other content is shown field by field: **Wi-Fi** (network, security, password), **contacts**
+    (vCard, MECARD), **e-mail** (mailto, MATMSG), **phone**, **SMS**, **place** (geo) and
+    **calendar events**, always followed by the text as read; plain text is shown as it is.
+    **Copy Text** copies the content of every code found.
+  - The codes are read with **zbar**, loaded when the board needs it (package `libzbar0t64`, or
+    `libzbar0` on older systems; it travels inside the AppImage). Without it the board says so.
 - **Noise Reduction** (Ctrl+N) uses non-local means: each pixel is averaged with the pixels
   nearby whose 3×3 neighbourhood looks like its own, so noise goes while edges and textures,
   which only match themselves, stay; color noise goes too.
@@ -265,14 +279,16 @@ gamut triangle at each profile's primaries),
 `retouch` (panel width, sharpen strength and colors, no pile-up within a stroke, noise reduction, film
 grain: amount, monochrome and color, size; undo), `single` (a second launch hands its image, folder or relative
 path over to the running window and quits; over an open board the image waits for it to close),
-`quality` (a JPEG keeps its own quality on Save, Save As and Batch Convert; other images use the preference).
+`quality` (a JPEG keeps its own quality on Save, Save As and Batch Convert; other images use the preference),
+`qr` (QR Code board: only the codes in the rectangle, a link asks first and opens only when confirmed, through a
+test browser that writes the address to a file; Copy Text, Whole Image).
 The suites stop only the AndView copies they started on the test display, never your own, and run
 on a private D-Bus session bus (`testbus.py`), so a test launch never hands its file to your AndView. They need Xephyr, python3-xlib, Pillow, ImageMagick and GStreamer.
 
 ## AppImage build
 
 It is compiled in its own folder (`./andview`, `build/` and the .deb are not touched) and
-carries libexif, libtiff with its codecs, libjpeg and LittleCMS; GTK 3 and the rest of the
+carries libexif, libtiff with its codecs, libjpeg, LittleCMS and zbar; GTK 3 and the rest of the
 desktop stack come from the system. It needs glibc 2.38 or newer (Debian 13, Ubuntu 24.04,
 Fedora 39 and later) and FUSE (or run it with `--appimage-extract-and-run`). Settings are
 shared with the installed program (`~/.config/andview`). appimagetool is kept in

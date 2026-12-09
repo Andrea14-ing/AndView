@@ -5,7 +5,7 @@ set -u
 cd "$(dirname "$0")/../.."
 WORK=${1:-$(mktemp -d)}
 [ $# -gt 0 ] && shift
-SUITES=${*:-viewer tools rotate save modes color video shadows lab measure batch profiles colorspaces retouch single quality}
+SUITES=${*:-viewer tools rotate save modes color video shadows lab measure batch profiles colorspaces retouch single quality qr}
 python3 tests/gui/fixtures.py "$WORK" || exit 1
 fail=0
 for t in $SUITES; do

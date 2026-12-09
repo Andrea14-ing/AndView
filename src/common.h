@@ -190,6 +190,10 @@ void hidepth_clear(HiDepth *hd);
  * edited pixels are measured instead of the file at path. */
 void color_board_open(GtkWindow *parent, const char *path, GdkPixbuf *edited);
 
+/* qrboard.c: QR Code board (zbar at run time); init_rect: x, y, w, h to read at once, or NULL */
+gboolean qr_available(void);
+void qr_board_open(GtkWindow *parent, GdkPixbuf *img, const int *init_rect);
+
 /* browser.c */
 Browser *browser_new(const char *dir);
 void browser_open_file(Browser *b, const char *path);
@@ -208,7 +212,7 @@ void browser_attach_viewer(Browser *b, GtkWidget *page);
 /* Shows the viewer page; reuses the existing viewer, asking first if its image was edited. */
 void viewer_open(Browser *b, GPtrArray *files, int index, gboolean fullscreen, gboolean slideshow);
 void viewer_resume(Browser *b);              /* back to the viewer as it was left */
-enum { TOOL_CROP, TOOL_ROTATE, TOOL_RETOUCH, TOOL_LAB, TOOL_COLOR, TOOL_MEASURE };
+enum { TOOL_CROP, TOOL_ROTATE, TOOL_RETOUCH, TOOL_LAB, TOOL_COLOR, TOOL_MEASURE, TOOL_QR };
 void viewer_tool(Browser *b, int tool);      /* opens a board on the viewer's image */
 gboolean viewer_confirm_close(Browser *b);   /* FALSE if the user keeps unsaved edits */
 

@@ -39,6 +39,7 @@ All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/
 - **Edit Lab**: channels, blur, sharpening and seven edge detection algorithms to try out and stack.
 - **Color Analysis**: RGB, HSV, CIELAB, CIELCH and XYZ of any point, with the profile's gamut on the CIE diagram.
 - **Measure**: real distances on the image, from the sensor size or a known length, with CSV export.
+- **QR codes**: draw a rectangle around a QR code to read it. A link is opened only after you confirm; Wi-Fi, contacts, e-mail and other content are shown field by field.
 - **Batch**: convert, resize and rename the selected images, using the date taken if you like.
 - **Metadata**: view and edit EXIF, see GPS and XMP data, remove metadata from JPEGs without recompressing.
 - **Formats**: saves JPEG, PNG, TIFF, WebP, BMP and ICO. Opens everything the installed gdk-pixbuf loaders support.
@@ -81,6 +82,7 @@ Then choose how to install it:
 Optional packages:
 
 - `liblcms2-2`: color management (without it, profiles are ignored)
+- `libzbar0t64` (`libzbar0` on older systems): reading QR codes
 - `webp-pixbuf-loader` and `heif-gdk-pixbuf`: WebP and HEIF images
 - `ffmpegthumbnailer`: video thumbnails
 

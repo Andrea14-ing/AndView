@@ -955,6 +955,7 @@ static void act_rotate_board(Browser *b) { open_tool(b, TOOL_ROTATE); }
 static void act_retouch_board(Browser *b) { open_tool(b, TOOL_RETOUCH); }
 static void act_lab(Browser *b) { open_tool(b, TOOL_LAB); }
 static void act_measure(Browser *b) { open_tool(b, TOOL_MEASURE); }
+static void act_qr(Browser *b) { open_tool(b, TOOL_QR); }
 
 /* same entries and order as the viewer's Tools menu */
 static const BItem m_tools[] = {
@@ -964,6 +965,7 @@ static const BItem m_tools[] = {
     {"Edit _Lab (Edges, Blur/Sharpen, Channels)…", 0, 0, act_lab},
     {"Color _Analysis Board (RGB, LAB, LCH, XYZ, CIE xy)…", 0, 0, act_color_board},
     {"_Measure Board (Distances from Sensor Size)…", 0, 0, act_measure},
+    {"_QR Code Board (Read QR Codes)…", 0, 0, act_qr},
     {"-", 0, 0, NULL},
     {"_Batch Convert / Resize Selected…", GDK_KEY_b, GDK_CONTROL_MASK, act_batch_convert},
     {"Batch Re_name Selected…", GDK_KEY_m, GDK_CONTROL_MASK, act_batch_rename},

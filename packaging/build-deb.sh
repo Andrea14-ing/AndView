@@ -52,7 +52,7 @@ Architecture: $ARCH
 Maintainer: Andrea Ancillao <84076687+Andrea14-ing@users.noreply.github.com>
 Installed-Size: $(du -sk "$STAGE/usr" | cut -f1)
 Depends: $DEPS
-Recommends: liblcms2-2, webp-pixbuf-loader, heif-gdk-pixbuf, ffmpegthumbnailer
+Recommends: liblcms2-2, libzbar0t64 | libzbar0, webp-pixbuf-loader, heif-gdk-pixbuf, ffmpegthumbnailer
 Section: graphics
 Priority: optional
 Description: fast image browser, viewer and editor

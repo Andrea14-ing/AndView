@@ -5,7 +5,8 @@
 #
 # The desktop stack (glibc, GTK 3, GLib, cairo, pango, gdk-pixbuf, X11/Wayland, zlib, libpng)
 # comes from the system, as on every Linux desktop; the less common libraries (libexif,
-# libtiff and its codecs, libjpeg, LittleCMS for the Color Analysis board) travel inside.
+# libtiff and its codecs, libjpeg, LittleCMS for the Color Analysis board, zbar for the QR Code
+# board) travel inside.
 # They are found through a relative RPATH, so no LD_LIBRARY_PATH reaches the programs
 # AndView starts (video player, thumbnailer).
 #
@@ -24,8 +25,9 @@ OUT=$ROOT/dist/release-$VERSION/AndView-$VERSION-$ARCH.AppImage
 TOOL_URL=https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
 PKGS="gtk+-3.0 libexif libtiff-4 libpng"
 # libraries carried inside, with whatever they need that is not on the system list below
-BUNDLE="libexif.so.12 libtiff.so.6 libjpeg.so.62 liblcms2.so.2"
-SYSTEM='^(ld-linux[-a-z0-9_]*|libc|libm|libdl|libpthread|librt|libresolv|libgcc_s|libstdc\+\+|libz|libpng16)\.so'
+BUNDLE="libexif.so.12 libtiff.so.6 libjpeg.so.62 liblcms2.so.2 libzbar.so.0"
+# the desktop's own libraries: X11 and D-Bus come with every desktop (zbar asks for them)
+SYSTEM='^(ld-linux[-a-z0-9_]*|libc|libm|libdl|libpthread|librt|libresolv|libgcc_s|libstdc\+\+|libz|libpng16|libX11|libxcb|libXau|libXdmcp|libdbus-1|libsystemd|libcap)\.so'
 
 step() { printf '\n==> %s\n' "$*"; }
 
