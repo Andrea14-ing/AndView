@@ -78,6 +78,7 @@ int main(int argc, char **argv)
             g_clear_object(&back);
             g_free(d), g_free(t), g_free(p), g_free(n);
         }
+    check("zbar found", qr_available(), NULL);
     check("AVIF loader", is_image_file("a.avif"), NULL);
     check("SVG loader", is_image_file("a.svg"), NULL);
 
@@ -91,6 +92,17 @@ int main(int argc, char **argv)
 
     GdkPixbuf *part = gdk_pixbuf_new_subpixbuf(img, 16, 16, 64, 48), *got = load_image(cut, NULL);
     check("  its pixels", got && mean_diff(part, got) < 3, NULL);
+    for (int q = 40; q <= 100; q += 30) {   /* a JPEG keeps its own quality */
+        char *qp = g_strdup_printf("%s\\qualità %d.jpg", sub, q), *t = g_strdup_printf("JPEG quality %d read back", q);
+        save_pixbuf(img, qp, q, NULL, NULL);
+        d = g_strdup_printf("%d", jpeg_file_quality(qp));
+        check(t, jpeg_quality_for(qp) == q, d);
+        g_free(d), g_free(t), g_free(qp);
+    }
+    char *qpng = g_build_filename(sub, "qualità.png", NULL);
+    check("a PNG uses the quality preference", save_pixbuf(img, qpng, 90, NULL, NULL) && jpeg_file_quality(qpng) == 0 &&
+          jpeg_quality_for(qpng) == settings.jpeg_quality, NULL);
+    g_free(qpng);
     g_object_unref(part);
     g_clear_object(&got);
 

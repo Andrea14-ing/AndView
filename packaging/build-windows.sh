@@ -29,9 +29,11 @@ step "Image loaders"
 cp "$PREFIX/$LOADERS"/loaders/*.dll "$STAGE/$LOADERS/loaders/"
 # No HEIF (HEIC): its library brings in x264, x265, openh264, kvazaar and libde265, which are
 # subject to the patents on H.264 and HEVC. The loader is left out, and its entry in the cache.
-rm -f "$STAGE/$LOADERS/loaders/libpixbufloader-heif.dll"
+# No WMF either: its loader comes with ImageMagick, which MSYS2's zbar package installs, and
+# Windows metafiles are not photos.
+rm -f "$STAGE/$LOADERS/loaders/libpixbufloader-heif.dll" "$STAGE/$LOADERS/loaders/io-wmf.dll"
 sed 's/\r$//' "$PREFIX/$LOADERS/loaders.cache" |
-    awk 'BEGIN { RS = ""; ORS = "\n\n" } !/libpixbufloader-heif/' |
+    awk 'BEGIN { RS = ""; ORS = "\n\n" } !/libpixbufloader-heif|io-wmf/' |
     sed 's/^"    ftypavif" .*/"    ftypavif" "xxxx        " 100\n"    ftypavis" "xxxx        " 100/' > "$STAGE/$LOADERS/loaders.cache"
 # the sed: the AVIF loader asks for a header of exactly 32 bytes (the first 4 bytes are its length)
 # and refuses most files, which the HEIF loader used to open; any length is right
@@ -44,8 +46,8 @@ if grep -q '^"[A-Za-z]:' "$STAGE/$LOADERS/loaders.cache"; then
 fi
 
 step "Libraries"
-# liblcms2-2.dll is loaded at run time, so the program's own list does not show it
-cp "$PREFIX/bin/liblcms2-2.dll" "$STAGE/"
+# liblcms2-2.dll and libzbar-0.dll are loaded at run time, so the program's own list does not show them
+cp "$PREFIX/bin/liblcms2-2.dll" "$PREFIX/bin/libzbar-0.dll" "$STAGE/"
 copy_deps() {   # the DLLs a file needs, and the ones those need
     local d
     for d in $(objdump -p "$1" | awk '/DLL Name:/ { print $3 }'); do
@@ -57,6 +59,7 @@ copy_deps() {   # the DLLs a file needs, and the ones those need
 }
 copy_deps andview.exe
 copy_deps "$STAGE/liblcms2-2.dll"
+copy_deps "$STAGE/libzbar-0.dll"
 for l in "$STAGE/$LOADERS"/loaders/*.dll; do copy_deps "$l"; done
 if find "$STAGE" -name '*.dll' | grep -iE 'heif|x26[45]|de265|openh264|kvazaar'; then
     echo "the libraries above must not be in the packages"; exit 1

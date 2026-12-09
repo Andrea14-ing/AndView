@@ -12,11 +12,11 @@ respected when an image is shown and when it is saved.
 
 ## Download
 
-Version 1.5, for 64-bit Windows 10 and 11:
+Version 1.6, for 64-bit Windows 10 and 11:
 
 | File | For |
 |---|---|
-| [**Installer**](https://github.com/Andrea14-ing/AndView/releases/download/v1.5/AndView-1.5-windows-x64-setup.exe) | Installs for the current user, without administrator rights, with a Start menu entry and an uninstaller. AndView appears under **Open with** for images, and does not change your default programs |
+| [**Installer**](https://github.com/Andrea14-ing/AndView/releases/download/v1.6/AndView-1.6-windows-x64-setup.exe) | Installs for the current user, without administrator rights, with a Start menu entry and an uninstaller. AndView appears under **Open with** for images, and does not change your default programs |
 
 The installer is not digitally signed, so Windows SmartScreen may warn the first time: choose
 **More info**, then **Run anyway**.
@@ -33,6 +33,7 @@ All versions are on the [Releases page](https://github.com/Andrea14-ing/AndView/
 - **Edit Lab**: channels, blur, sharpening and seven edge detection algorithms to try out and stack.
 - **Color Analysis**: RGB, HSV, CIELAB, CIELCH and XYZ of any point, with the profile's gamut on the CIE diagram.
 - **Measure**: real distances on the image, from the sensor size or a known length, with CSV export.
+- **QR codes**: draw a rectangle around a QR code to read it, or look in the whole image. A link shows its web site and opens only after you confirm; Wi-Fi networks, contacts, e-mail, phone numbers, places and events are shown field by field, and the text can be copied.
 - **Batch**: convert, resize and rename the selected images, using the date taken if you like.
 - **Metadata**: view and edit EXIF, see GPS and XMP data, remove metadata from JPEGs without recompressing.
 - **Formats**: saves JPEG, PNG, TIFF, WebP, BMP and ICO. Opens these and GIF, SVG, AVIF and more: everything needed is included. HEIC (HEIF) photos are not supported.
@@ -49,8 +50,8 @@ The [manual](docs/MANUAL.md) describes each function in detail.
 | **Retouch** board | **Edit Lab**: edge detection |
 | ![Color Analysis board with CIE diagram](docs/screenshots/color.jpg) | ![Measure board with two measurements](docs/screenshots/measure.jpg) |
 | **Color Analysis** with the CIE 1931 diagram | **Measure**: distances from the sensor size |
-
-<p align="center"><img src="docs/screenshots/batch.jpg" width="60%" alt="Batch Convert window"><br><b>Batch Convert / Resize</b></p>
+| ![QR Code board with a link and a Wi-Fi network read](docs/screenshots/qr.jpg) | ![Batch Convert window](docs/screenshots/batch.jpg) |
+| **QR codes**: a link and a Wi-Fi network read | **Batch Convert / Resize** |
 
 ## Build from source
 
@@ -60,7 +61,7 @@ Install [MSYS2](https://www.msys2.org), open its **MSYS2 UCRT64** shell, then in
 dependencies and compile:
 
 ```bash
-pacman -S --needed git make mingw-w64-ucrt-x86_64-{gcc,pkgconf,gtk3,libexif,libtiff,libpng,libjpeg-turbo,lcms2,webp-pixbuf-loader,libavif,adwaita-icon-theme,nsis}
+pacman -S --needed git make mingw-w64-ucrt-x86_64-{gcc,pkgconf,gtk3,libexif,libtiff,libpng,libjpeg-turbo,lcms2,zbar,webp-pixbuf-loader,libavif,adwaita-icon-theme,nsis}
 git clone -b windows https://github.com/Andrea14-ing/AndView.git
 cd AndView
 make
@@ -88,6 +89,7 @@ that runs on any PC:
 | Ctrl+B | Batch convert (in the browser) | Ctrl+Shift+L | Edit Lab |
 | Ctrl+M | Batch rename (in the browser) | A | Color Analysis |
 | Ctrl+Shift+S | Save As | M | Measure |
+| Ctrl+C | Copy the image (in the viewer) | Q | QR codes |
 
 F1 shows the full list.
 

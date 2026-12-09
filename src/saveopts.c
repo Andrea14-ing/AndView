@@ -96,6 +96,65 @@ static void jerr_exit(j_common_ptr c)
     longjmp(e->jb, 1);
 }
 
+static void jwarn_quiet(j_common_ptr c)
+{
+}
+
+/* The quality a JPEG was saved with, 1..100, from its quantization tables: the IJG quality
+ * whose standard tables are closest. Cameras and other programs use their own tables, so for
+ * them it is the nearest equivalent. 0 if the file is not a readable JPEG. */
+int jpeg_file_quality(const char *path)
+{
+    static const guint8 luma[64] = {
+        16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56,
+        14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92,
+        49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99};
+    static const guint8 chroma[64] = {
+        17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99,
+        47, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+        99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99};
+    if (!path)
+        return 0;
+    FILE *f = g_fopen(path, "rb");
+    if (!f)
+        return 0;
+    struct jpeg_decompress_struct di;
+    JErr je;
+    di.err = jpeg_std_error(&je.pub);
+    je.pub.error_exit = jerr_exit;
+    je.pub.output_message = jwarn_quiet;   /* only the header is read: "premature end" is expected */
+    if (setjmp(je.jb)) {
+        jpeg_destroy_decompress(&di);
+        fclose(f);
+        return 0;
+    }
+    jpeg_create_decompress(&di);
+    jpeg_stdio_src(&di, f);
+    jpeg_read_header(&di, TRUE);
+    int best = 0;
+    long best_err = G_MAXLONG;
+    const JQUANT_TBL *t0 = di.quant_tbl_ptrs[0], *t1 = di.quant_tbl_ptrs[1];
+    for (int q = 1; t0 && q <= 100; q++) {
+        long scale = q < 50 ? 5000 / q : 200 - 2 * q, e = 0;
+        for (int i = 0; i < 64; i++) {   /* both in natural order */
+            e += labs((long)t0->quantval[i] - CLAMP((luma[i] * scale + 50) / 100, 1, 255));
+            if (t1)
+                e += labs((long)t1->quantval[i] - CLAMP((chroma[i] * scale + 50) / 100, 1, 255));
+        }
+        if (e <= best_err)   /* ties: the higher quality */
+            best_err = e, best = q;
+    }
+    jpeg_destroy_decompress(&di);
+    fclose(f);
+    return best;
+}
+
+int jpeg_quality_for(const char *src)
+{
+    int q = src && save_type_for_path(src) && !strcmp(save_type_for_path(src), "jpeg") ? jpeg_file_quality(src) : 0;
+    return q ? q : settings.jpeg_quality;
+}
+
 /* pb must be 8-bit RGB without alpha */
 static gboolean jpeg_write(GdkPixbuf *pb, const char *path, const SaveOpts *o, const guchar *icc, gsize icc_len,
                            GError **err)
@@ -472,6 +531,13 @@ const SaveFormat *save_opts_widget_format(GtkWidget *w)
     OptsUI *u = g_object_get_data(G_OBJECT(w), "ui");
     int a = gtk_combo_box_get_active(GTK_COMBO_BOX(u->fmt));
     return &save_formats[u->map[CLAMP(a, 0, u->n - 1)]];
+}
+
+void save_opts_widget_set_quality(GtkWidget *w, int quality, const char *note)
+{
+    OptsUI *u = g_object_get_data(G_OBJECT(w), "ui");
+    gtk_range_set_value(GTK_RANGE(u->quality), quality);
+    gtk_widget_set_tooltip_text(u->quality, note);
 }
 
 void save_opts_widget_get(GtkWidget *w, SaveOpts *o)

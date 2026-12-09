@@ -7,7 +7,7 @@ those listed in the package's `Credits` file.
 | Image | Author | License |
 |---|---|---|
 | confetti | Jason Leung | [Unsplash License](https://unsplash.com/license) |
-| cubes, hearts, pipes, ribbon, stripes, waves | [Jigar Panchal](https://unsplash.com/@brave4_heart) | Unsplash License |
+| cubes, hearts, pipes, ribbon, stripes, waves, wall (behind the QR codes) | [Jigar Panchal](https://unsplash.com/@brave4_heart) | Unsplash License |
 | bokeh | Jan Vasek | CC0 |
 | spiral | Li Zhang | Unsplash License |
 | abstract, silver | [Milad Fakurian](https://unsplash.com/@fakurian) | Unsplash License |

@@ -783,8 +783,8 @@ static void rotate_files(Browser *b, GdkPixbufRotation r)
 {
     GPtrArray *s = images_only(selected(b, FALSE));
     if (s->len && confirm(bwin(b), "Rotate and save %u images?\n"
-                                   "JPEG files are recompressed at quality %d; their EXIF data is kept.",
-                          s->len, settings.jpeg_quality)) {
+                                   "JPEG files are recompressed at their own quality; their EXIF data is kept.",
+                          s->len)) {
         int fail = 0;
         for (guint i = 0; i < s->len; i++) {
             const char *p = g_ptr_array_index(s, i);
@@ -793,7 +793,7 @@ static void rotate_files(Browser *b, GdkPixbufRotation r)
             char *backup = g_strconcat(p, ".avexif", NULL);
             GFile *a = g_file_new_for_path(p), *bk = g_file_new_for_path(backup);
             gboolean have_backup = rot && g_file_copy(a, bk, G_FILE_COPY_OVERWRITE, NULL, NULL, NULL, NULL);
-            if (!rot || !save_pixbuf(rot, p, settings.jpeg_quality, p, NULL)) {
+            if (!rot || !save_pixbuf(rot, p, jpeg_quality_for(p), p, NULL)) {
                 fail++;
             } else {
                 if (have_backup)
@@ -952,6 +952,7 @@ static void act_rotate_board(Browser *b) { open_tool(b, TOOL_ROTATE); }
 static void act_retouch_board(Browser *b) { open_tool(b, TOOL_RETOUCH); }
 static void act_lab(Browser *b) { open_tool(b, TOOL_LAB); }
 static void act_measure(Browser *b) { open_tool(b, TOOL_MEASURE); }
+static void act_qr(Browser *b) { open_tool(b, TOOL_QR); }
 
 /* same entries and order as the viewer's Tools menu */
 static const BItem m_tools[] = {
@@ -961,6 +962,7 @@ static const BItem m_tools[] = {
     {"Edit _Lab (Edges, Blur/Sharpen, Channels)…", 0, 0, act_lab},
     {"Color _Analysis Board (RGB, LAB, LCH, XYZ, CIE xy)…", 0, 0, act_color_board},
     {"_Measure Board (Distances from Sensor Size)…", 0, 0, act_measure},
+    {"_QR Code Board (Read QR Codes)…", 0, 0, act_qr},
     {"-", 0, 0, NULL},
     {"_Batch Convert / Resize Selected…", GDK_KEY_b, GDK_CONTROL_MASK, act_batch_convert},
     {"Batch Re_name Selected…", GDK_KEY_m, GDK_CONTROL_MASK, act_batch_rename},

@@ -609,7 +609,12 @@ static gboolean do_save(Viewer *v, gboolean ask)
     char *base = g_filename_display_basename(cur_path(v));
     gboolean go = !ask || confirm(vwin(v), "Overwrite the original file “%s”?", base);
     g_free(base);
-    return go && save_to(v, cur_path(v), NULL);
+    if (!go)
+        return FALSE;
+    SaveOpts o;   /* the preferences, with the file's own JPEG quality */
+    save_opts_current(&o);
+    o.quality = jpeg_quality_for(cur_path(v));
+    return save_to(v, cur_path(v), &o);
 }
 
 /* Returns FALSE if the user cancelled. */
@@ -724,6 +729,12 @@ static void act_save_as(Viewer *v)
     const char *t = save_type_for_path(cur_path(v));
     GtkWidget *opts = save_opts_widget(save_format_for_type(t) ? t : "jpeg", G_CALLBACK(on_save_format), fc);
     gtk_widget_set_margin_top(opts, 6);
+    int src_q = !g_strcmp0(t, "jpeg") ? jpeg_file_quality(cur_path(v)) : 0;
+    if (src_q) {
+        char *note = g_strdup_printf("The original file was saved at quality %d", src_q);
+        save_opts_widget_set_quality(opts, src_q, note);
+        g_free(note);
+    }
     gtk_file_chooser_set_extra_widget(fc, opts);
     on_save_format(opts, fc);   /* an unwritable source format gets the chosen extension */
 
@@ -754,9 +765,12 @@ static void act_save_as(Viewer *v)
             }
         SaveOpts o;
         save_opts_widget_get(opts, &o);
-        save_opts_remember(&o);
+        SaveOpts keep = o;   /* the source's own quality is not a preference */
+        if (src_q && o.quality == src_q)
+            keep.quality = settings.jpeg_quality;
+        save_opts_remember(&keep);
         gtk_widget_hide(d);
-        if (save_to(v, path, &o) && strcmp(path, cur_path(v))) {
+        if (save_to(v, path, &o) && !path_same(path, cur_path(v))) {
             guint i;
             for (i = 0; i < v->files->len; i++)
                 if (!strcmp(path, g_ptr_array_index(v->files, i)))
@@ -1486,6 +1500,16 @@ static void act_measure(Viewer *v)
     measure_open(vwin(v), v->img, cur_path(v), retouch_done, v);
 }
 
+static void act_qr(Viewer *v)
+{
+    if (!v->img)
+        return;
+    slideshow_stop(v);
+    int r[4];
+    gboolean sel = sel_rect(v, &r[0], &r[1], &r[2], &r[3]);
+    qr_board_open(vwin(v), v->img, sel ? r : NULL);
+}
+
 static void act_lab(Viewer *v)
 {
     if (!v->img)
@@ -1689,6 +1713,7 @@ static void act_help(Viewer *v)
         "  Ctrl+Shift+H: shadows / highlights\n"
         "  Ctrl+Shift+L: edit lab (edges, blur / sharpen, channels)\n"
         "  M: measure board (distances from the sensor size)\n"
+        "  Q: QR code board (read a QR code, open its link after asking)\n"
         "  Ctrl+Z / Ctrl+Y: undo / redo    Ctrl+S: save\n\n"
         "Images in the folder are preloaded in the background, so browsing\n"
         "with the mouse wheel is instant.");
@@ -1781,6 +1806,7 @@ static const VItem m_tools[] = {
     {"Edit _Lab (Edges, Blur/Sharpen, Channels)…", GDK_KEY_l, GDK_CONTROL_MASK | GDK_SHIFT_MASK, act_lab},
     {"Color _Analysis Board (RGB, LAB, LCH, XYZ, CIE xy)…", GDK_KEY_a, 0, act_color_board},
     {"_Measure Board (Distances from Sensor Size)…", GDK_KEY_m, 0, act_measure},
+    {"_QR Code Board (Read QR Codes)…", GDK_KEY_q, 0, act_qr},
     {"-", 0, 0, NULL},
     {"_Batch Convert Selected…", 0, 0, act_batch_convert},
     {"Batch Re_name Selected…", 0, 0, act_batch_rename},
@@ -2205,6 +2231,7 @@ void viewer_tool(Browser *b, int tool)
     static const VFn fns[] = {
         [TOOL_CROP] = act_crop_board, [TOOL_ROTATE] = act_rotate_free, [TOOL_RETOUCH] = act_draw,
         [TOOL_LAB] = act_lab, [TOOL_COLOR] = act_color_board, [TOOL_MEASURE] = act_measure,
+        [TOOL_QR] = act_qr,
     };
     Viewer *v = viewer_of(b);
     if (v && browser_viewer_mode(b) && tool >= 0 && tool < (int)G_N_ELEMENTS(fns))

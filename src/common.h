@@ -6,7 +6,7 @@
 
 #define APP_NAME "AndView"
 #define APP_ID "andview"
-#define APP_VERSION "1.5"
+#define APP_VERSION "1.6"
 #define APP_ICON_RESOURCE "/org/andview/andview.png"   /* embedded, see data/andview.gresource.xml */
 #define APP_SOFTWARE APP_NAME " " APP_VERSION   /* written as the processing software */
 
@@ -46,6 +46,9 @@ gboolean save_pixbuf_opts(GdkPixbuf *pb, const char *path, const char *type, con
 GtkWidget *save_opts_widget(const char *type, GCallback on_format, gpointer data);
 const SaveFormat *save_opts_widget_format(GtkWidget *w);
 void save_opts_widget_get(GtkWidget *w, SaveOpts *o);
+void save_opts_widget_set_quality(GtkWidget *w, int quality, const char *note);   /* JPEG slider */
+int jpeg_file_quality(const char *path);   /* estimated from the file's tables, 0 if not a JPEG */
+int jpeg_quality_for(const char *src);     /* the source's quality if it is a JPEG, else the preference */
 char *save_path_with_ext(const char *path, const SaveFormat *f);   /* swaps a known image extension */
 
 /* win32.c: everything that talks to Windows directly */
@@ -72,7 +75,8 @@ typedef struct {
     char *last_dir;
     int thumb_size;
     int slide_interval;   /* seconds */
-    int jpeg_quality;
+    int jpeg_quality;     /* for sources that are not JPEG: a JPEG keeps its own quality */
+    gboolean batch_keep_quality;   /* Batch Convert: JPEG sources keep their own quality */
     int preload;          /* images decoded ahead in the viewer */
     int cache_mb;         /* memory budget of the viewer image cache */
     SaveOpts save;        /* encoder options except JPEG quality */
@@ -205,6 +209,10 @@ void hidepth_clear(HiDepth *hd);
  * edited pixels are measured instead of the file at path. */
 void color_board_open(GtkWindow *parent, const char *path, GdkPixbuf *edited);
 
+/* qrboard.c: QR Code board (zbar at run time); init_rect: x, y, w, h to read at once, or NULL */
+gboolean qr_available(void);
+void qr_board_open(GtkWindow *parent, GdkPixbuf *img, const int *init_rect);
+
 /* browser.c */
 Browser *browser_new(const char *dir);
 void browser_open_file(Browser *b, const char *path);
@@ -224,7 +232,7 @@ void browser_attach_viewer(Browser *b, GtkWidget *page);
 /* Shows the viewer page; reuses the existing viewer, asking first if its image was edited. */
 void viewer_open(Browser *b, GPtrArray *files, int index, gboolean fullscreen, gboolean slideshow);
 void viewer_resume(Browser *b);              /* back to the viewer as it was left */
-enum { TOOL_CROP, TOOL_ROTATE, TOOL_RETOUCH, TOOL_LAB, TOOL_COLOR, TOOL_MEASURE };
+enum { TOOL_CROP, TOOL_ROTATE, TOOL_RETOUCH, TOOL_LAB, TOOL_COLOR, TOOL_MEASURE, TOOL_QR };
 void viewer_tool(Browser *b, int tool);      /* opens a board on the viewer's image */
 gboolean viewer_confirm_close(Browser *b);   /* FALSE if the user keeps unsaved edits */
 

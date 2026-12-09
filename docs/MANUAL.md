@@ -117,6 +117,20 @@ closes.
   - Numbered measurements in a table (length, Δx, Δy, pixels, angle) in µm, mm, cm, m or
     inches; **Copy** (tab separated) or **Save CSV**; **Draw on Image** writes them into the
     image (undoable). The scale settings are remembered.
+- **QR Code board** (Q; Tools menu in the viewer and the browser): drag a rectangle around a QR
+  code and it is read when the button is released (drag inside the rectangle to move it; a
+  Shift+drag selection in the viewer is read as soon as the board opens). **Whole Image** looks
+  everywhere; several codes are read together and outlined in green. Small, turned and
+  light-on-dark codes are read too (the rectangle is also tried enlarged and inverted).
+  - A **link** (http, https, ftp, or an address starting with www.) is never opened by itself: a
+    question shows the web site and the whole address, with **Cancel** as the default; **Open
+    Link…** asks again, and the link opens in the default web browser. Other schemes, such as
+    `javascript:`, are shown as text.
+  - Other content is shown field by field: **Wi-Fi** (network, security, password), **contacts**
+    (vCard, MECARD), **e-mail** (mailto, MATMSG), **phone**, **SMS**, **place** (geo) and
+    **calendar events**, always followed by the text as read; plain text is shown as it is.
+    **Copy Text** copies the content of every code found.
+  - The codes are read with **zbar** (`libzbar-0.dll`, included), loaded when the board needs it.
 - **Noise Reduction** (Ctrl+N) uses non-local means: each pixel is averaged with the pixels
   nearby whose 3×3 neighbourhood looks like its own, so noise goes while edges and textures,
   which only match themselves, stay; color noise goes too.
@@ -154,7 +168,7 @@ closes.
   JPEG encoding details. Edit title, artist, copyright, date taken, camera, comment without
   recompressing. Lossless removal of EXIF/GPS/XMP/IPTC from JPEGs (single or batch).
   EXIF is preserved when saving edited JPEGs and in batch conversion.
-  Every saved or converted file records **AndView 1.5** as the processing software (EXIF
+  Every saved or converted file records **AndView 1.6** as the processing software (EXIF
   `Software` tag for JPEG, also on lossless crops; `Software` text chunk for PNG).
 - **Color Analysis board** (A), the integrated
   Color Inspector AA: hover to read the color under a circular sampling area (radius 0–50 px,
@@ -179,6 +193,12 @@ closes.
   identical pixels); PNG compression level 0–9; TIFF compression (none,
   LZW, Deflate, PackBits, JPEG); WebP quality and content preset. The choices are remembered
   and also used by Ctrl+S.
+- **JPEG quality of the original**: a JPEG is saved by default at the quality it already has,
+  estimated from its quantization tables (the IJG quality whose standard tables are closest; for
+  cameras and programs with their own tables, the nearest equivalent). Ctrl+S uses it; Save As
+  starts its Quality slider from it (the tooltip tells the value), and that value is not stored as
+  the preference. The crop board and the browser's Rotate and save do the same. Images that are
+  not JPEG use the quality preference.
 - **Batch convert / resize** (Ctrl+B) and **batch rename** (Ctrl+M) work on the **selected**
   images only (Tools menu, browser toolbar and right-click menu; in the viewer they
   take the browser selection, or the image shown). Batch convert has the same format options as
@@ -190,6 +210,8 @@ closes.
     7680 8K) or typed. With **Keep aspect ratio** only the long side counts; without it every
     image becomes exactly long × short side, portrait images staying portrait. Smaller images
     are not enlarged unless asked.
+  - **JPEG images keep their own quality** (on by default, remembered): each JPEG is converted at
+    its own quality, the Quality slider is used for the other images.
 
   Name patterns:
 
@@ -235,7 +257,7 @@ deleting permanently.
 
 `make check` runs tests/windows.c, which checks without a window what is specific to Windows: file
 names outside the system code page, every output format in every color space, EXIF, lossless
-crop, saving over a file in use, sort order, forbidden names and the Recycle Bin (it leaves a small
+crop, the quality of a JPEG, zbar, saving over a file in use, sort order, forbidden names and the Recycle Bin (it leaves a small
 test image there). `build/check.exe <video>` also tries a video thumbnail. `make bench` measures the
 image algorithms.
 
